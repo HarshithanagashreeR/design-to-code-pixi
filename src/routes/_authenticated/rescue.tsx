@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { HandHeart, Plus, MapPin, Clock, Search, Package, ShieldAlert } from "lucide-react";
+import { DonationFinder } from "@/components/DonationFinder";
 import { PageHeader, EmptyState, DemoBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,7 +56,7 @@ function Rescue() {
     <div className="fade-up">
       <PageHeader eyebrow="Community sharing" image={rescueImg} imageAlt="Surplus food packed for sharing" title="Food Rescue" subtitle="Share surplus, claim what you can use. Status flows Available → Claimed → Pickup confirmed → Completed." actions={<Button onClick={() => setCreateOpen(true)}><Plus />List surplus food</Button>} />
       <Tabs key={judge.active ? judge.role + judge.step : "n"} defaultValue={!judge.active ? "browse" : judge.step === 5 ? "claims" : judge.role === "donor" ? "mine" : "browse"}>
-        <TabsList><TabsTrigger value="browse">Browse ({browse.length})</TabsTrigger><TabsTrigger value="mine">My listings ({mine.length})</TabsTrigger><TabsTrigger value="claims">My claims ({myClaims.length})</TabsTrigger></TabsList>
+        <TabsList className="flex-wrap h-auto"><TabsTrigger value="centres">Donate nearby</TabsTrigger><TabsTrigger value="browse">Browse ({browse.length})</TabsTrigger><TabsTrigger value="mine">My listings ({mine.length})</TabsTrigger><TabsTrigger value="claims">My claims ({myClaims.length})</TabsTrigger></TabsList>
 
         <TabsContent value="browse" className="mt-4">
           <div className="surface mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,auto)]">
@@ -91,6 +92,7 @@ function Rescue() {
           {myClaims.length === 0 ? <EmptyState icon={Package} title="No claims yet" text="Browse available listings and claim what you can collect." />
             : <div className="space-y-3">{myClaims.map((c: any) => <ClaimRow key={c.id} c={c} asDonor={c.rescue_listings?.donor_id == null && c.rescue_listings?.is_demo} />)}</div>}
         </TabsContent>
+        <TabsContent value="centres" className="mt-4"><DonationFinder /></TabsContent>
       </Tabs>
 
       <ClaimDialog listing={claimFor} onClose={() => setClaimFor(null)} />
