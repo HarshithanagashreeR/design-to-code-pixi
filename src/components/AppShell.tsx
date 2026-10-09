@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./Logo";
 import { useProfile } from "@/lib/api";
 import { JudgeOverlay } from "./JudgeMode";
+import { SpoilageAlert } from "./SpoilageAlert";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -15,7 +16,7 @@ const NAV = [
   { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
-  { to: "/assistant", label: "AI Assistant", icon: MessageCircle },
+  { to: "/assistant", label: "EcoBite AI", icon: MessageCircle },
   { to: "/impact", label: "Impact", icon: BarChart3 },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;

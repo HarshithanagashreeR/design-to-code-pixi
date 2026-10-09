@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { askAssistant } from "@/lib/ai.functions";
 
 export const Route = createFileRoute("/_authenticated/assistant")({
-  head: () => ({ meta: [{ title: "AI Assistant — WasteWise AI" }, { name: "description", content: "Ask about storage, meal planning, donations and your impact." }, { property: "og:title", content: "AI Assistant — WasteWise AI" }, { property: "og:description", content: "Ask about storage, meal planning, donations and your impact." }] }),
+  head: () => ({ meta: [{ title: "EcoBite AI — WasteWise AI" }, { name: "description", content: "Ask about storage, meal planning, donations and your impact." }, { property: "og:title", content: "EcoBite AI — WasteWise AI" }, { property: "og:description", content: "Ask about storage, meal planning, donations and your impact." }] }),
   component: Assistant,
 });
 
@@ -51,7 +51,7 @@ function Assistant() {
 
   return (
     <div className="fade-up flex h-[calc(100vh-7rem)] flex-col lg:h-[calc(100vh-4rem)]">
-      <PageHeader title="Sustainability Assistant" subtitle="Context-aware answers using your inventory (you can turn sharing off in Settings). Guidance, not a food-safety certification." />
+      <PageHeader title="EcoBite AI" subtitle="Context-aware answers using your inventory (you can turn sharing off in Settings). Guidance, not a food-safety certification." />
       <div className="surface flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
           {msgs.length === 0 && (
