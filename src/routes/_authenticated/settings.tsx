@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, RotateCcw, Eraser } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
@@ -58,6 +58,7 @@ function Settings() {
     <div className="fade-up max-w-3xl">
       <PageHeader title="Settings" subtitle="Your profile, food needs, scoring rules and privacy." actions={<Button onClick={save} disabled={busy}>Save changes</Button>} />
       <div className="space-y-6">
+        <ScanAccuracy />
         <section className="surface grid gap-4 p-5 sm:grid-cols-2">
           <h2 className="font-semibold sm:col-span-2">Profile</h2>
           <div className="space-y-1.5"><Label htmlFor="dn">Display name</Label><Input id="dn" value={p.display_name} maxLength={60} onChange={(e) => setP({ ...p, display_name: e.target.value })} /></div>
@@ -98,5 +99,23 @@ function Settings() {
         </section>}
       </div>
     </div>
+  );
+}
+
+function ScanAccuracy() {
+  const q = useQuery({ queryKey: ["scan-accuracy"], queryFn: async () => {
+    const [d, c] = await Promise.all([supabase.from("scan_detections").select("edited"), supabase.from("scan_corrections").select("id", { count: "exact", head: true })]);
+    const rows = d.data ?? []; return { total: rows.length, ok: rows.filter((r) => !r.edited).length, corrections: c.count ?? 0 };
+  } });
+  const t = q.data;
+  return (
+    <section className="surface space-y-1 p-5">
+      <h2 className="font-semibold">Scan accuracy</h2>
+      {!t || t.total === 0 ? <p className="text-sm text-muted-foreground">No scans confirmed yet. Accuracy appears after your first saved scan.</p> : <>
+        <p className="text-3xl font-semibold">{Math.round((t.ok / t.total) * 100)}%</p>
+        <p className="text-sm text-muted-foreground">{t.ok} of {t.total} detected items were accepted without edits. {t.corrections} correction(s) are used to improve your future scans.</p>
+      </>}
+      <p className="text-xs text-muted-foreground" title="Percent of saved scanned items whose name and category you didn't change. Counted from your real saved scans only.">How is this calculated? Saved scanned items whose name and category you didn't change ÷ all saved scanned items.</p>
+    </section>
   );
 }
