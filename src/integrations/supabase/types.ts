@@ -187,15 +187,18 @@ export type Database = {
           created_at: string
           daily_use: number | null
           expiry_date: string | null
+          expiry_source: Database["public"]["Enums"]["expiry_source"]
           id: string
           initial_quantity: number
           is_demo: boolean
           kg_per_unit: number | null
+          label_raw_text: string | null
           name: string
           notes: string | null
           price: number | null
           purchase_date: string | null
           quantity: number
+          scan_confidence: number | null
           status: string
           storage: string
           unit: string
@@ -207,15 +210,18 @@ export type Database = {
           created_at?: string
           daily_use?: number | null
           expiry_date?: string | null
+          expiry_source?: Database["public"]["Enums"]["expiry_source"]
           id?: string
           initial_quantity: number
           is_demo?: boolean
           kg_per_unit?: number | null
+          label_raw_text?: string | null
           name: string
           notes?: string | null
           price?: number | null
           purchase_date?: string | null
           quantity: number
+          scan_confidence?: number | null
           status?: string
           storage?: string
           unit?: string
@@ -227,15 +233,18 @@ export type Database = {
           created_at?: string
           daily_use?: number | null
           expiry_date?: string | null
+          expiry_source?: Database["public"]["Enums"]["expiry_source"]
           id?: string
           initial_quantity?: number
           is_demo?: boolean
           kg_per_unit?: number | null
+          label_raw_text?: string | null
           name?: string
           notes?: string | null
           price?: number | null
           purchase_date?: string | null
           quantity?: number
+          scan_confidence?: number | null
           status?: string
           storage?: string
           unit?: string
@@ -639,15 +648,18 @@ export type Database = {
           created_at: string
           daily_use: number | null
           expiry_date: string | null
+          expiry_source: Database["public"]["Enums"]["expiry_source"]
           id: string
           initial_quantity: number
           is_demo: boolean
           kg_per_unit: number | null
+          label_raw_text: string | null
           name: string
           notes: string | null
           price: number | null
           purchase_date: string | null
           quantity: number
+          scan_confidence: number | null
           status: string
           storage: string
           unit: string
@@ -670,6 +682,7 @@ export type Database = {
     }
     Enums: {
       app_role: "household" | "donor" | "recipient" | "admin"
+      expiry_source: "label" | "calculated" | "estimated" | "manual"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -798,6 +811,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["household", "donor", "recipient", "admin"],
+      expiry_source: ["label", "calculated", "estimated", "manual"],
     },
   },
 } as const

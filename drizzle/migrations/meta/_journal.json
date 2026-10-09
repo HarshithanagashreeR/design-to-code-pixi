@@ -50,6 +50,13 @@
       "when": 1791525920076,
       "tag": "0006_audit_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791526436560,
+      "tag": "0007_scan_expiry_source",
+      "breakpoints": true
     }
   ]
 }
