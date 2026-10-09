@@ -221,6 +221,6 @@ html[data-auth-theme="dark"] .auth-root {
   --accent: #174531; --accent-foreground: #F7F7EF; --border: #1D4532; --input: #24533D; --ring: #B7F28B;
   --destructive: #F08A72; --sage: #8DB5A0; --forest: #061B13;
 }
-html[data-auth-theme="light"] .auth-root { --primary: #1F5E3B; --forest: #0B281C; --card: #FFFFFF; }
+html[data-auth-theme="light"] .auth-root { --primary: #087F5B; --forest: #123C2B; --card: #FFFFFF; }
 .auth-root, .auth-root * { transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
 @media (prefers-reduced-motion: reduce) { .auth-root, .auth-root * { transition: none !important; animation: none !important; } }
