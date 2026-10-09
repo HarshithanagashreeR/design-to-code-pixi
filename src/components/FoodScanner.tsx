@@ -10,7 +10,7 @@ import { RecipeCard, CookDialog, RecipeVideos } from "@/components/RecipeCards";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase, uid } from "@/lib/api";
 import { useSaveItem } from "@/lib/api";
-import { CATEGORY_LABEL, STORAGE } from "@/lib/domain";
+import { CATEGORY_LABEL, STORAGE, SUB_CATEGORY_LABEL } from "@/lib/domain";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
@@ -74,11 +74,13 @@ function readings(raw: string): [string, string] | null {
 }
 const fmt = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-export function ScanFoodButton({ onManual, variant = "outline" }: { onManual: () => void; variant?: "outline" | "default" }) {
+export function ScanFoodButton({ onManual, variant = "outline", floating }: { onManual?: () => void; variant?: "outline" | "default"; floating?: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>
-    {open && createPortal(<FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual(); }} />, document.body)}
+    {floating
+      ? <button aria-label="Scan food" onClick={() => setOpen(true)} className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-lift)] ring-4 ring-background transition-transform active:scale-95"><ScanLine className="h-6 w-6" /></button>
+      : <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>}
+    {open && createPortal(<FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual?.(); }} />, document.body)}
   </>;
 }
 
@@ -207,7 +209,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
       for (const r of chosen) {
         const hasDate = Boolean(r.expiry);
         const row: any = await save.mutateAsync({ values: {
-          name: r.name.trim().slice(0, 80), category: r.category, quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
+          name: r.name.trim().slice(0, 80), category: r.category, sub_category: (r as any).sub_category ?? "other", quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
           purchase_date: r.purchase || today(), expiry_date: hasDate ? r.expiry : null,
           expiry_source: hasDate && r.src !== "none" ? r.src : "manual",
           scan_confidence: Math.round(r.confidence * 100) / 100, label_raw_text: r.printed_date.raw_text || null,
@@ -270,6 +272,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
           <div className="relative overflow-hidden rounded-xl bg-foreground/90">
             {cam !== "denied" && <video ref={video} playsInline muted className="aspect-[3/4] max-h-[60vh] w-full object-cover sm:aspect-video" />}
             {rescan !== null && cam === "on" && <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className="rounded-lg border-2 border-card" style={{ width: `${100 / zoom}%`, height: `${100 / zoom}%` }} /></div>}
+            {rescan === null && cam === "on" && <div aria-hidden className="pointer-events-none absolute inset-[10%] rounded-2xl border-2 border-dashed border-card/80"><span className="absolute -top-px left-1/2 -translate-x-1/2 -translate-y-full rounded-full bg-foreground/70 px-3 py-1 text-xs text-card">Fit your food inside the frame</span></div>}
             {cam === "starting" && <p className="absolute inset-0 grid place-items-center text-sm text-card">Starting camera…</p>}
             {cam === "denied" && <div className="grid aspect-video place-items-center p-6 text-center text-sm text-card"><p>Camera unavailable or permission denied. Upload photos instead.</p></div>}
           </div>
@@ -299,6 +302,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
                   <input type="checkbox" aria-label={`Add ${r.name}`} checked={r.keep} disabled={spoiled(r)} onChange={(e) => upd(i, { keep: e.target.checked })} />
                   <Input aria-label="Name" value={r.name} maxLength={80} onChange={(e) => upd(i, { name: e.target.value })} className="h-8" />
                   <select aria-label="Category" className={sel} value={r.category} onChange={(e) => upd(i, { category: e.target.value })}>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  <select aria-label="Type" className={sel} value={(r as any).sub_category ?? "other"} onChange={(e) => upd(i, { sub_category: e.target.value } as any)}>{Object.entries(SUB_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                   <Input aria-label="Quantity" type="number" min="0" step="any" className="h-8" value={r.quantity} onChange={(e) => upd(i, { quantity: Number(e.target.value) })} />
                   <select aria-label="Unit" className={sel} value={r.unit} onChange={(e) => upd(i, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
                   <select aria-label="Storage" className={sel} value={r.storage} onChange={(e) => upd(i, { storage: e.target.value })}>{STORAGE.map((u) => <option key={u}>{u}</option>)}</select>

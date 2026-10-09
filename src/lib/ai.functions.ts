@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { AiUnavailableError } from "./ai-gateway";
 import { callAi } from "./gemini";
-import { rankItems, prefsWeights, containsAllergen, fmtQty, daysUntil, CATEGORY_LABEL, type FoodItem } from "./domain";
+import { rankItems, prefsWeights, containsAllergen, fmtQty, daysUntil, CATEGORY_LABEL, SUB_CATEGORIES, defaultSubCategory, type FoodItem } from "./domain";
+const SUBS = new Set<string>(SUB_CATEGORIES);
 
 function errMsg(e: unknown) {
   if (e instanceof AiUnavailableError) return e.message;
@@ -179,7 +180,7 @@ const scanInput = z.object({
 export type ScanDate = { found: boolean; ambiguous: boolean; type: "expiry" | "best_before" | "use_by" | "mfg"; value: string | null; raw_text: string; confidence: number; calculated: boolean };
 export type VisualStatus = "looks_fresh" | "showing_aging" | "visible_spoilage" | "cannot_tell";
 export type ScanItem = {
-  name: string; category: string; quantity: number; unit: string; confidence: number; alternatives: string[];
+  name: string; category: string; sub_category: string; quantity: number; unit: string; confidence: number; alternatives: string[];
   visual_condition: { status: VisualStatus; observations: string[]; confidence: number };
   printed_date: ScanDate; shelf_life_hint: { min_days: number; max_days: number; storage: string; storage_tip: string; source: "typical" } | null;
 };
@@ -227,10 +228,11 @@ export const scanFoodImage = createServerFn({ method: "POST" })
         schema: { name: "scan", schema: {
           type: "object", additionalProperties: false, required: ["no_food", "items"],
           properties: { no_food: { type: "boolean" }, items: { type: "array", items: { type: "object", additionalProperties: false,
-            required: ["name", "category", "quantity", "unit", "confidence", "alternatives", "visual_condition", "printed_date", "shelf_life_hint"],
+            required: ["name", "category", "sub_category", "quantity", "unit", "confidence", "alternatives", "visual_condition", "printed_date", "shelf_life_hint"],
             properties: {
               name: { type: "string" },
               category: { type: "string", enum: ["vegetables", "fruits", "dairy", "grains", "cooked", "bakery", "meat", "other"] },
+              sub_category: { type: "string", enum: ["leafy_greens", "root_vegetables", "gourds", "other_vegetables", "fruits", "dairy", "grains_pulses", "bakery", "cooked", "other"], description: "leafy_greens=palak/methi/coriander; root_vegetables=potato/carrot/onion/beet; gourds=lauki/bhindi/brinjal/tomato/tinda/karela" },
               quantity: { type: "number" }, unit: { type: "string", enum: ["kg", "g", "l", "ml", "pcs", "servings", "pack"] }, confidence: { type: "number" },
               alternatives: { type: "array", items: { type: "string" } },
               visual_condition: { type: "object", additionalProperties: false, required: ["status", "observations", "confidence"], properties: {
@@ -270,7 +272,7 @@ export const scanFoodImage = createServerFn({ method: "POST" })
         if (obs.some((o) => SPOIL_WORDS.test(o))) status = "visible_spoilage"; // observed mold/rot always wins
         if (data.kind === "receipt") status = "cannot_tell";
         return {
-          name: String(i.name).slice(0, 80), category: i.category, quantity: i.quantity, unit: i.unit,
+          name: String(i.name).slice(0, 80), category: i.category, sub_category: SUBS.has(i.sub_category) ? i.sub_category : defaultSubCategory(i.category), quantity: i.quantity, unit: i.unit,
           confidence: clamp(i.confidence),
           alternatives: (Array.isArray(i.alternatives) ? i.alternatives : []).map((a: unknown) => String(a).slice(0, 80)).filter(Boolean).slice(0, 2),
           visual_condition: { status, observations: obs, confidence: clamp(vc.confidence) },

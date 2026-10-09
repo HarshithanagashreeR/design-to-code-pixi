@@ -71,6 +71,13 @@
       "when": 1791528059759,
       "tag": "0009_visual_condition_and_scan_learning",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791530909279,
+      "tag": "0010_sub_category_and_meal_plan",
+      "breakpoints": true
     }
   ]
 }
