@@ -1,3 +1,4 @@
+import plannerImg from "@/assets/cook.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -80,7 +81,7 @@ function CalendarPage() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Meal Planner" subtitle="Plan meals that use what you already have."
+      <PageHeader eyebrow="This week" image={plannerImg} imageAlt="Home cooking in progress" title="Meal Planner" subtitle="Plan meals that use what you already have."
         actions={<>
           {rows.length > 0 && <Button variant="outline" onClick={() => icsExport(rows)}><Download className="h-4 w-4" />Add to my calendar</Button>}
           <Button onClick={regenerate} disabled={busy || !hasItems}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}{rows.length ? "Regenerate plan" : "Suggest a plan"}</Button>

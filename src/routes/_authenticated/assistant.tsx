@@ -1,3 +1,4 @@
+import assistantImg from "@/assets/hero-food.jpg";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -51,7 +52,7 @@ function Assistant() {
 
   return (
     <div className="fade-up flex h-[calc(100vh-7rem)] flex-col lg:h-[calc(100vh-4rem)]">
-      <PageHeader title="EcoBite AI" subtitle="Context-aware answers using your inventory (you can turn sharing off in Settings). Guidance, not a food-safety certification." />
+      <PageHeader eyebrow="Your kitchen assistant" image={assistantImg} imageAlt="Fresh Indian ingredients" title="EcoBite AI" subtitle="Context-aware answers using your inventory (you can turn sharing off in Settings). Guidance, not a food-safety certification." />
       <div className="surface flex min-h-0 flex-1 flex-col">
         <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
           {msgs.length === 0 && (

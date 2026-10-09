@@ -1,3 +1,4 @@
+import queueImg from "@/assets/auth-produce.jpg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,7 +40,7 @@ function Optimize() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Priority Queue" subtitle="A rule-based score (0–100) from days to expiry, quantity versus expected use, and storage. AI can add tips, but never overrides safety rules or invents items."
+      <PageHeader eyebrow="Use these first" image={queueImg} imageAlt="Fresh produce" title="Priority Queue" subtitle="A rule-based score (0–100) from days to expiry, quantity versus expected use, and storage. AI can add tips, but never overrides safety rules or invents items."
         actions={<Button onClick={go} disabled={busy || queue.length === 0}>{busy ? <Loader2 className="animate-spin" /> : <Sparkles />}Optimize my inventory</Button>} />
 
       <p className="mb-4 flex gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-foreground"><ShieldAlert className="h-4 w-4 shrink-0" />Expiry risk is not a spoilage test. It can't tell you whether food is safe — always inspect food and follow official guidance.</p>
