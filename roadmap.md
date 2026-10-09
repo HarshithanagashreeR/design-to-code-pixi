@@ -12,3 +12,4 @@
 - [x] Assistant: Live AI/Offline tags, suggested-action buttons with confirm, rate-limit messages
 - [x] Final: scan confirmation table + shelf-life hints, Judge Mode, README
 - [x] Full audit: routes, CRUD, risk, recipes allergies, cook, claims, impact, CSV, no-key fallback, RLS, mobile, console, security scan
+- [x] Scan to Add: camera, multi-photo, label dates, confirmation, expiry_source

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Camera, ImagePlus, Loader2, ScanLine, X, RefreshCw, Plus, Trash2, AlertTriangle } from "lucide-react";
@@ -67,7 +68,7 @@ export function ScanFoodButton({ onManual, variant = "outline" }: { onManual: ()
   const [open, setOpen] = useState(false);
   return <>
     <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>
-    {open && <FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual(); }} />}
+    {open && createPortal(<FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual(); }} />, document.body)}
   </>;
 }
 
