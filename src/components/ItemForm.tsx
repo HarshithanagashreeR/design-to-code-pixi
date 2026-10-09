@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SUB_CATEGORIES, SUB_CATEGORY_LABEL, defaultSubCategory } from "@/lib/domain";
 import { CATEGORIES, CATEGORY_LABEL, STORAGE, UNITS, type FoodItem } from "@/lib/domain";
 import { useSaveItem } from "@/lib/api";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   category: z.enum(CATEGORIES),
+  sub_category: z.enum(SUB_CATEGORIES),
   quantity: z.number({ invalid_type_error: "Quantity is required" }).positive("Quantity must be greater than 0").max(100000),
   unit: z.enum(UNITS),
   kg_per_unit: z.number().positive().max(100).nullable(),
@@ -34,7 +36,7 @@ export function ItemForm({ open, onOpenChange, item, draft }: { open: boolean; o
     if (!open) return;
     const today = new Date().toISOString().slice(0, 10);
     setF({
-      name: item?.name ?? draft?.name ?? "", category: item?.category ?? draft?.category ?? "vegetables",
+      name: item?.name ?? draft?.name ?? "", category: item?.category ?? draft?.category ?? "vegetables", sub_category: item?.sub_category ?? defaultSubCategory(item?.category ?? draft?.category ?? "vegetables"),
       quantity: String(item?.quantity ?? draft?.quantity ?? ""), unit: item?.unit ?? draft?.unit ?? "pcs",
       kg_per_unit: item?.kg_per_unit != null ? String(item.kg_per_unit) : "", purchase_date: item?.purchase_date ?? (item ? "" : today),
       expiry_date: item?.expiry_date ?? "", storage: item?.storage ?? "fridge", price: item?.price != null ? String(item.price) : "",
@@ -47,7 +49,7 @@ export function ItemForm({ open, onOpenChange, item, draft }: { open: boolean; o
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = schema.safeParse({
-      name: f.name, category: f.category, quantity: f.quantity === "" ? undefined : Number(f.quantity), unit: f.unit,
+      name: f.name, category: f.category, sub_category: f.sub_category, quantity: f.quantity === "" ? undefined : Number(f.quantity), unit: f.unit,
       kg_per_unit: num(f.kg_per_unit), purchase_date: f.purchase_date || null, expiry_date: f.expiry_date || null, ...((f.expiry_date || "") !== (item?.expiry_date ?? "") ? { expiry_source: "manual" as const } : {}),
       storage: f.storage, price: num(f.price), daily_use: num(f.daily_use), notes: f.notes || null,
     });
@@ -70,6 +72,7 @@ export function ItemForm({ open, onOpenChange, item, draft }: { open: boolean; o
         <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="n">Food name</Label><Input id="n" value={f.name ?? ""} onChange={set("name")} required /></div>
           <div className="space-y-1.5"><Label htmlFor="c">Category</Label><select id="c" className={sel} value={f.category} onChange={set("category")}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select></div>
+          <div className="space-y-1.5"><Label htmlFor="sc">Type</Label><select id="sc" className={sel} value={f.sub_category} onChange={set("sub_category")}>{SUB_CATEGORIES.map((c) => <option key={c} value={c}>{SUB_CATEGORY_LABEL[c]}</option>)}</select></div>
           <div className="space-y-1.5"><Label htmlFor="s">Storage</Label><select id="s" className={sel} value={f.storage} onChange={set("storage")}>{STORAGE.map((c) => <option key={c} value={c} className="capitalize">{c}</option>)}</select></div>
           <div className="space-y-1.5"><Label htmlFor="q">Quantity</Label><Input id="q" type="number" step="any" min="0" value={f.quantity ?? ""} onChange={set("quantity")} required /></div>
           <div className="space-y-1.5"><Label htmlFor="u">Unit</Label><select id="u" className={sel} value={f.unit} onChange={set("unit")}>{UNITS.map((c) => <option key={c}>{c}</option>)}</select></div>
