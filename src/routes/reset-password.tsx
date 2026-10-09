@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { AuthLayout, Field } from "./auth";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Set a new password — FoodLoop AI" }, { name: "description", content: "Choose a new password for your FoodLoop AI account." }, { property: "og:title", content: "Set a new password — FoodLoop AI" }, { property: "og:description", content: "Choose a new password for your FoodLoop AI account." }] }),
+  head: () => ({ meta: [{ title: "Set a new password — WasteWise AI" }, { name: "description", content: "Choose a new password for your WasteWise AI account." }, { property: "og:title", content: "Set a new password — WasteWise AI" }, { property: "og:description", content: "Choose a new password for your WasteWise AI account." }] }),
   component: ResetPage,
 });
 
