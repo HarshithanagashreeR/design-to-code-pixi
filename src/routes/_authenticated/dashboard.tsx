@@ -59,14 +59,14 @@ function Dashboard() {
       {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
       {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
-      <div className="mb-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mb-6 grid gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <section className="surface p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" />Today's cooking plan</h2><Link to="/calendar" className="text-sm font-semibold text-primary">Calendar →</Link></div>
           {(() => { const next = (plan.data ?? []).filter((r) => r.status === "planned" && r.plan_date >= localToday()).slice(0, 3);
             return next.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">No dishes planned. <Link to="/calendar" className="font-semibold text-primary">Create a plan</Link> from your food.</p> : (
               <ul className="mt-3 space-y-2">{next.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border-l-4 border-l-primary bg-secondary/60 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{r.dish_name}</p><p className="truncate text-xs text-muted-foreground">{r.items_used.map((u) => u.name).join(", ")}</p></div><span className="shrink-0 text-xs font-medium capitalize text-muted-foreground">{r.plan_date === localToday() ? "Today" : new Date(r.plan_date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} · {r.meal_slot}</span></li>)}</ul>); })()}
         </section>
-        <section className="surface grid grid-cols-3 gap-2 p-5" aria-label="Urgency">
+        <section className="surface grid min-w-0 grid-cols-3 gap-2 p-3 sm:p-5" aria-label="Urgency">
           {([["today", "Cook today", "border-l-warning"], ["soon", "2-3 days", "border-l-chart-3"], ["week", "Keeps", "border-l-primary"]] as const).map(([k, l, c]) => (
             <Link key={k} to="/inventory" className={`rounded-lg border-l-4 bg-muted/60 p-3 transition-colors hover:bg-muted ${c}`}><p className="text-2xl font-extrabold tabular-nums">{(items.data ?? []).filter((i) => i.status === "active" && urgencyBucket(i) === k).length}</p><p className="text-xs text-muted-foreground">{l}</p></Link>
           ))}
