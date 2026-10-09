@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarDays, Download, Loader2, RefreshCw, Youtube, CheckCheck, SkipForward, ChevronLeft, ChevronRight, Plus, ShoppingCart, WandSparkles } from "lucide-react";
+import { CalendarDays, Download, Loader2, RefreshCw, Youtube, CheckCheck, SkipForward, ChevronLeft, ChevronRight, Plus, ShoppingCart, WandSparkles, ChefHat } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -162,7 +162,8 @@ function CalendarPage() {
             <DialogFooter className="gap-2">
               {open.status === "planned" ? <>
                 <Button variant="ghost" onClick={() => { update(open.id, { status: "skipped" }); setOpen(null); }}><SkipForward className="h-4 w-4" />Skip</Button>
-                <Button onClick={() => startCook(open)}><CheckCheck className="h-4 w-4" />Mark cooked</Button>
+                <Button variant="outline" onClick={() => startCook(open)}><CheckCheck className="h-4 w-4" />Mark cooked</Button>
+                <Button asChild><Link to="/recipes" search={{ plan: open.id }}><ChefHat className="h-4 w-4" />Start cooking</Link></Button>
               </> : <Button variant="outline" onClick={() => { update(open.id, { status: "planned" }); setOpen(null); }}>Move back to planned</Button>}
             </DialogFooter>
           </>}

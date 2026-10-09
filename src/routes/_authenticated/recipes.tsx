@@ -16,9 +16,12 @@ import { useItems, usePrefs, useSavedRecipes, supabase, uid } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty } from "@/lib/domain";
 import { generateRecipes, type GeneratedRecipe } from "@/lib/ai.functions";
 import { RecipeCard, CookDialog, MyVideos } from "@/components/RecipeCards";
+import { CookingMode } from "@/components/CookingMode";
+import { mealToRecipe, type MealRow } from "@/lib/meal-plan";
 
 export const Route = createFileRoute("/_authenticated/recipes")({
   head: () => ({ meta: [{ title: "Recipe Assistant — WasteWise AI" }, { name: "description", content: "Recipes from your inventory that use at-risk food first." }, { property: "og:title", content: "Recipe Assistant — WasteWise AI" }, { property: "og:description", content: "Recipes from your inventory that use at-risk food first." }] }),
+  validateSearch: (s: Record<string, unknown>): { plan?: string } => (typeof s.plan === "string" ? { plan: s.plan } : {}),
   component: Recipes,
 });
 
@@ -31,6 +34,21 @@ function Recipes() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Awaited<ReturnType<typeof generateRecipes>> | null>(null);
   const [cook, setCook] = useState<GeneratedRecipe | null>(null);
+  const [cooking, setCooking] = useState<GeneratedRecipe | null>(null);
+  const { plan } = Route.useSearch(); const navigate = Route.useNavigate();
+  const [planRow, setPlanRow] = useState<MealRow | null>(null);
+  useEffect(() => {
+    if (!plan) return;
+    supabase.from("meal_plan").select("*").eq("id", plan).maybeSingle().then(({ data, error }) => {
+      if (error || !data) { toast.error("Couldn't find that planned meal."); return; }
+      const row = data as unknown as MealRow; setPlanRow(row); setCooking(mealToRecipe(row));
+    });
+  }, [plan]);
+  async function planCooked() {
+    if (!planRow) return;
+    await supabase.from("meal_plan").update({ status: "cooked" }).eq("id", planRow.id);
+    qc.invalidateQueries({ queryKey: ["meal-plan"] }); setPlanRow(null); navigate({ search: {} });
+  }
 
   useEffect(() => {
     if (prefs.data) { setAllergies(prefs.data.allergies.join(", ")); setDiet(prefs.data.dietary.join(", ")); }
@@ -102,7 +120,7 @@ function Recipes() {
                     {result.removedForAllergy > 0 && ` · ${result.removedForAllergy} recipe(s) removed for allergens`}
                     {result.excludedExpired.length > 0 && ` · Excluded expired: ${result.excludedExpired.join(", ")}`}
                   </p>
-                  {result.recipes.map((r, i) => <RecipeCard key={i} r={r} onSave={() => save(r, result.source)} onCook={() => setCook(r)} />)}
+                  {result.recipes.map((r, i) => <RecipeCard key={i} r={r} onSave={() => save(r, result.source)} onCook={() => setCook(r)} onStart={() => setCooking(r)} />)}
                 </div>
               )}
             </section>
@@ -111,10 +129,11 @@ function Recipes() {
         <TabsContent value="videos" className="mt-4"><MyVideos /></TabsContent>
         <TabsContent value="saved" className="mt-4">
           {(saved.data ?? []).length === 0 ? <EmptyState icon={Heart} title="No saved recipes yet" text="Save recipes you like to cook them again." /> :
-            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} videos />)}</div>}
+            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} onStart={() => setCooking(s.data as unknown as GeneratedRecipe)} videos />)}</div>}
         </TabsContent>
       </Tabs>
-      <CookDialog recipe={cook} onClose={() => setCook(null)} />
+      <CookingMode recipe={cooking} onClose={() => { setCooking(null); if (plan && !cook) navigate({ search: {} }); }} onFinish={() => setCook(cooking)} />
+      <CookDialog recipe={cook} onClose={() => setCook(null)} onDone={planRow ? planCooked : undefined} />
     </div>
   );
 }

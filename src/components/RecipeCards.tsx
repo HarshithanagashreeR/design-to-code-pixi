@@ -73,15 +73,16 @@ export function AiCookingVideo({ r }: { r: GeneratedRecipe }) {
   );
 }
 
-export function RecipeCard({ r, onSave, onCook, onRemove, videos }: { r: GeneratedRecipe; onSave?: () => void; onCook: () => void; onRemove?: () => void; videos?: boolean }) {
+export function RecipeCard({ r, onSave, onCook, onRemove, videos, onStart }: { r: GeneratedRecipe; onSave?: () => void; onCook: () => void; onRemove?: () => void; videos?: boolean; onStart?: () => void }) {
   return (
     <article className="surface p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0"><h3 className="font-display text-xl">{r.title}</h3><p className="mt-1 text-sm text-muted-foreground">{r.description}</p>
           <p className="mt-2 flex gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Clock className="h-3 w-3" />{r.minutes} min</span><span className="flex items-center gap-1"><Users className="h-3 w-3" />{r.servings} servings</span></p></div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           {onSave && <Button size="sm" variant="outline" onClick={onSave}><Heart />Save</Button>}
           {onRemove && <Button size="sm" variant="ghost" onClick={onRemove} aria-label="Remove"><Trash2 /></Button>}
+          {onStart && <Button size="sm" variant="outline" onClick={onStart}><PlayCircle />Cook step by step</Button>}
           <Button size="sm" onClick={onCook}><CheckCheck />I cooked this</Button>
         </div>
       </div>
