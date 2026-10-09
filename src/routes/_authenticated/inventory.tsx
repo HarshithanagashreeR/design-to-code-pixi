@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/inventory")({
 });
 
 const GROUP_TONE: Record<string, string> = { Discard: "border-l-destructive text-destructive", "Cook today": "border-l-warning", "Cook in 2-3 days": "border-l-chart-3", "Keeps this week": "border-l-primary", "No date": "border-l-muted-foreground" };
-const sel = "h-9 rounded-md border border-input bg-card px-2 text-sm";
+const sel = "h-10 min-w-0 rounded-md border border-input bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function Inventory() {
   const items = useItems(); const prefs = usePrefs(); const del = useDeleteItem();
@@ -76,9 +76,9 @@ function Inventory() {
         : items.error ? <p className="text-destructive">Couldn't load inventory: {items.error.message}</p>
         : rows.length === 0 ? <EmptyState icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Scan a photo of your food to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><button type="button" className="self-center text-xs text-muted-foreground underline" onClick={() => { setEdit(null); setFormOpen(true); }}>Can't detect it? Add by name</button></div>} />
         : groups.map(([g, list]) => (
-          <section key={g} className="mb-6">
+          <section key={g} className="mb-5">
             {group !== "none" && <h2 className={`mb-3 flex items-center gap-2 border-l-4 pl-3 text-sm font-bold ${GROUP_TONE[g] ?? "border-l-sage"}`}>{g}<span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{list.length}</span>{g === "Discard" && <span className="text-xs font-normal normal-case text-destructive">Expired or visibly spoiled — never scheduled</span>}</h2>}
-            <ul className="space-y-3">
+            <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
               {list.map(({ item, risk: r }) => <ItemRow key={item.id} item={item} r={r} onEdit={() => { setEdit(item); setFormOpen(true); }} onOutcome={(k) => setOutcome({ item, kind: k })} onDelete={() => setToDelete(item)} />)}
             </ul>
           </section>
