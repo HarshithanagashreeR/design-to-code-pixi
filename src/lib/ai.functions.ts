@@ -73,7 +73,7 @@ export const generateRecipes = createServerFn({ method: "POST" })
     const { items, prefs } = await loadContext(context.supabase);
     const allergies = Array.from(new Set([...(prefs?.allergies ?? []), ...data.allergies])).filter(Boolean);
     // Hard safety rule: expired items are never offered to recipes
-    const usable = items.filter((i) => { const d = daysUntil(i.expiry_date); return (d === null || d >= 0) && !containsAllergen(i.name + " " + i.category, allergies); });
+    const usable = items.filter((i) => { const d = daysUntil(i.expiry_date); return (d === null || d >= 0) && (i as any).visual_condition !== "visible_spoilage" && !containsAllergen(i.name + " " + i.category, allergies); });
     const excludedExpired = items.filter((i) => !usable.includes(i)).map((i) => i.name);
     const ranked = rankItems(usable, prefsWeights(prefs));
     const chosen = data.itemIds.length ? ranked.filter((r) => data.itemIds.includes(r.item.id)) : ranked.slice(0, 8);

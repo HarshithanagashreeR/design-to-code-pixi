@@ -5,8 +5,9 @@ import { toast } from "sonner";
 import { Camera, ImagePlus, Loader2, ScanLine, X, RefreshCw, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { scanFoodImage, generateRecipes, type ScanItem, type GeneratedRecipe } from "@/lib/ai.functions";
-import { RecipeCard, CookDialog } from "@/components/RecipeCards";
+import { scanFoodImage, generateRecipes, decideMeal, type ScanItem, type GeneratedRecipe, type MealDecision, type VisualStatus } from "@/lib/ai.functions";
+import { RecipeCard, CookDialog, RecipeVideos } from "@/components/RecipeCards";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase, uid } from "@/lib/api";
 import { useSaveItem } from "@/lib/api";
 import { CATEGORY_LABEL, STORAGE } from "@/lib/domain";
@@ -22,7 +23,14 @@ const BADGE: Record<Src, { t: string; c: string }> = {
   manual: { t: "Entered by you", c: "bg-muted text-foreground" },
   none: { t: "Please enter", c: "bg-muted text-muted-foreground" },
 };
-type Row = ScanItem & { storage: string; expiry: string; src: Src; keep: boolean; checked: boolean };
+const VISUAL: Record<VisualStatus, { t: string; c: string }> = {
+  looks_fresh: { t: "Looks fresh", c: "bg-secondary text-primary" },
+  showing_aging: { t: "Showing aging", c: "bg-warning-soft text-warning-foreground" },
+  visible_spoilage: { t: "Visible spoilage", c: "bg-destructive text-destructive-foreground" },
+  cannot_tell: { t: "Can't tell", c: "bg-muted text-muted-foreground" },
+};
+type Row = ScanItem & { storage: string; expiry: string; purchase: string; src: Src; keep: boolean; checked: boolean; origName: string; origCategory: string; discarded?: boolean };
+const spoiled = (r: Row) => r.visual_condition.status === "visible_spoilage";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -55,7 +63,7 @@ function friendly(err: string) {
 function toRow(i: ScanItem): Row {
   const p = i.printed_date;
   const src: Src = p.found && p.value ? (p.calculated ? "calculated" : "label") : "none";
-  return { ...i, storage: i.shelf_life_hint?.storage ?? (i.category === "grains" ? "pantry" : "fridge"), expiry: src === "none" ? "" : p.value!, src, keep: i.confidence >= 0.4, checked: false };
+  return { ...i, storage: i.shelf_life_hint?.storage ?? (i.category === "grains" ? "pantry" : "fridge"), expiry: src === "none" ? "" : p.value!, purchase: today(), src, keep: i.confidence >= 0.4 && i.visual_condition.status !== "visible_spoilage", checked: false, origName: i.name, origCategory: i.category };
 }
 const lowConf = (r: Row) => r.confidence < 0.7 || ((r.src === "label" || r.src === "calculated") && r.printed_date.confidence < 0.7);
 /** Both readings of an ambiguous numeric date, as ISO. */
@@ -117,7 +125,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
     try {
       const out = await scan({ data: { images: shots, kind } });
       if (!out.ok) { setErr(friendly(out.error ?? "unavailable")); toast.error("Photo analysis unavailable"); return; }
-      if (!out.items.length) { setErr("No food items were recognised. Try a clearer photo, or enter items manually."); return; }
+      if (!out.items.length) { setErr("No food detected in this photo. Try a clearer, well-lit photo of the food itself."); return; }
       setRows(out.items.map(toRow));
     } catch (e) { setErr(friendly((e as Error).message)); toast.error("Photo analysis failed"); }
     finally { setBusy(false); }
@@ -129,7 +137,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
       const out = await scan({ data: { images: [dataUrl], kind: "photo", focus: r.name } });
       const hit = out.ok ? out.items[0] : undefined;
       if (!hit) { toast.error(out.ok ? "Couldn't read that label — try closer or enter the date" : friendly(out.error ?? "unavailable")); return; }
-      const n = toRow({ ...r, printed_date: hit.printed_date, shelf_life_hint: hit.shelf_life_hint ?? r.shelf_life_hint });
+      const n = toRow({ ...r, visual_condition: r.visual_condition, printed_date: hit.printed_date, shelf_life_hint: hit.shelf_life_hint ?? r.shelf_life_hint });
       upd(i, { printed_date: n.printed_date, shelf_life_hint: n.shelf_life_hint, expiry: n.expiry, src: n.src, checked: false });
       toast.success(n.src === "none" ? "Label re-read — no clear date found" : "Date read from label — please check it");
       setRescan(null);
@@ -154,7 +162,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
   const upd = (i: number, p: Partial<Row>) => setRows((rs) => rs!.map((r, j) => (j === i ? { ...r, ...p } : r)));
 
   async function addAll() {
-    const chosen = rows!.filter((r) => r.keep);
+    const chosen = rows!.filter((r) => r.keep && !spoiled(r));
     if (!chosen.length) return toast.error("Tick at least one item");
     for (const r of chosen) {
       if (!r.name.trim() || !(r.quantity > 0)) return toast.error(`Check the name and quantity of "${r.name || "an item"}"`);
@@ -167,13 +175,15 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
         const hasDate = Boolean(r.expiry);
         const row: any = await save.mutateAsync({ values: {
           name: r.name.trim().slice(0, 80), category: r.category, quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
-          purchase_date: today(), expiry_date: hasDate ? r.expiry : null,
+          purchase_date: r.purchase || today(), expiry_date: hasDate ? r.expiry : null,
           expiry_source: hasDate && r.src !== "none" ? r.src : "manual",
           scan_confidence: Math.round(r.confidence * 100) / 100, label_raw_text: r.printed_date.raw_text || null,
           notes: hasDate ? null : "Added by scan — no date confirmed",
+          visual_condition: r.visual_condition.status, visual_observations: r.visual_condition.observations,
         } as any });
         saved.push({ id: row.id, name: row.name, quantity: Number(row.quantity), unit: row.unit });
       }
+      await recordLearning(chosen);
       toast.success(`${chosen.length} item(s) added to inventory`); setDone(saved);
     } catch (e) { toast.error((e as Error).message); }
   }
@@ -221,13 +231,13 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
             <Button onClick={capture} disabled={cam !== "on" || busy}><Camera />{rescan !== null ? "Capture label" : "Capture"}</Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}><ImagePlus />Upload photo</Button>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple={rescan === null} className="sr-only" onChange={(e) => onFiles(e.target.files)} />
-            {rescan === null && <Button variant="ghost" onClick={onManual}><Plus />Enter manually</Button>}
+            {rescan === null && <button type="button" className="self-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={onManual}>Can't detect it? Add by name</button>}
           </div>
           {rescan === null && shots.length > 0 && <div className="flex flex-wrap gap-2">{shots.map((s, i) => (
             <div key={i} className="relative"><img src={s} alt={`Captured photo ${i + 1}`} className="h-20 w-20 rounded-lg object-cover" />
               <button aria-label={`Remove photo ${i + 1}`} onClick={() => setShots((x) => x.filter((_, j) => j !== i))} className="absolute -right-1 -top-1 rounded-full bg-card p-0.5 shadow"><Trash2 className="h-3 w-3" /></button></div>))}
             <p className="w-full text-xs text-muted-foreground">Tip: add a close-up of any label with a printed date. Up to 4 photos.</p></div>}
-          {err && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning-foreground"><span>{err} Your photos are kept, so you can try again.</span><Button size="sm" variant="outline" onClick={onManual}>Open manual entry</Button></div>}
+          {err && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning-foreground"><span>{err} Your photos are kept, so you can try again.</span><button type="button" className="text-xs underline" onClick={onManual}>Can't detect it? Add by name</button></div>}
           {rescan === null && <Button className="w-full sm:w-auto" onClick={analyse} disabled={busy || !shots.length}>{busy ? <><Loader2 className="animate-spin" />Analysing…</> : <><ScanLine />Analyse {shots.length || ""} photo{shots.length === 1 ? "" : "s"}</>}</Button>}
           {rescan !== null && busy && <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Reading label…</p>}
         </div>}
