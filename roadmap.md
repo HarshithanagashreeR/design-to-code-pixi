@@ -2,11 +2,12 @@
 - [x] Core app: inventory, risk engine, recipes, food rescue, assistant, impact, settings, demo data
 - [x] Clearer sign-up / sign-in messages (email confirmation)
 - [x] AI assistant + recipe generator use user's own Gemini key (GOOGLE_API_KEY), gateway fallback if missing
-- [ ] Optimize plan + photo/receipt scan on user's Gemini key
-- [ ] Foundation additions: user_roles + has_role, app_config, CHECK constraints, role picker onboarding, Priority Queue route
-- [ ] Smart Inventory: verify fields/filters/badges/outcomes (incl. Donated), persistence + cross-user isolation
-- [ ] Risk engine module src/lib/risk + unit tests, How we score panel (app_config weights), Priority Queue naming, 3-day plan, insufficient-data state
-- [ ] Recipe Assistant: 25+ curated Indian recipes, Live AI/Offline fallback tags, pre-send allergen strip, I-cooked-this single transaction, test without key
-- [ ] Food Rescue: safety checklist gate, photo upload (storage), 6+ demo listings across statuses labeled Demo, race test for last quantity
-- [ ] Impact: ₹ saved card, donated off-platform card, methodology from app_config, shareable image card; dashboard check
-- [ ] Assistant: Live AI/Offline tags, suggested-action buttons with confirm, rate-limit messages
+- [x] Optimize plan + photo/receipt scan on user's Gemini key
+- [x] Foundation additions: user_roles + has_role, app_config, CHECK constraints, role picker onboarding, Priority Queue route
+- [x] Smart Inventory: verify fields/filters/badges/outcomes (incl. Donated), persistence + cross-user isolation
+- [x] Risk engine module src/lib/risk + unit tests, How we score panel (app_config weights), Priority Queue naming, 3-day plan, insufficient-data state
+- [x] Recipe Assistant: 25+ curated Indian recipes, Live AI/Offline fallback tags, pre-send allergen strip, I-cooked-this single transaction, test without key
+- [x] Food Rescue: safety checklist gate, photo upload (storage), 6+ demo listings across statuses labeled Demo, race test for last quantity
+- [x] Impact: ₹ saved card, donated off-platform card, methodology from app_config, shareable image card; dashboard check
+- [x] Assistant: Live AI/Offline tags, suggested-action buttons with confirm, rate-limit messages
+- [x] Final: scan confirmation table + shelf-life hints, Judge Mode, README
