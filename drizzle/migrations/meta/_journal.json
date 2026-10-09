@@ -43,6 +43,13 @@
       "when": 1791525741027,
       "tag": "0005_judge_mode_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791525920076,
+      "tag": "0006_audit_security_hardening",
+      "breakpoints": true
     }
   ]
 }
