@@ -153,16 +153,18 @@ export const askAssistant = createServerFn({ method: "POST" })
     try {
       const reply = await callAi({
         
-        instructions: `You are WasteWise AI's sustainability assistant. Help reduce food waste: using inventory, safe storage, meal planning, donation eligibility, sustainable shopping, understanding impact. Be concise (under 180 words), practical, use short bullet points. Briefly explain reasoning. Never claim a food is safe based on dates; advise inspection and official guidance for safety. Never suggest eating or donating expired perishable food. Only reference inventory items listed below.\nUser allergies: ${(prefs?.allergies ?? []).join(", ") || "none"}; diet: ${(prefs?.dietary ?? []).join(", ") || "none"}.\nCurrent inventory (ranked by waste risk):\n${inv}`,
+        instructions: `You are WasteWise AI's sustainability assistant. Help reduce food waste: using inventory, safe storage, meal planning, donation eligibility, sustainable shopping, understanding impact. Be concise (under 180 words), practical, use short bullet points. Briefly explain reasoning. Never claim a food is safe based on dates; advise inspection and official guidance for safety. Never suggest eating or donating expired perishable food. Only reference inventory items listed below. If your reply suggests specific cooked dishes, finish with one extra last line exactly in the form `VIDEO_DISHES: Dish One | Dish Two` (max 2 plain dish names, no other text on that line); otherwise omit it.\nUser allergies: ${(prefs?.allergies ?? []).join(", ") || "none"}; diet: ${(prefs?.dietary ?? []).join(", ") || "none"}.\nCurrent inventory (ranked by waste risk):\n${inv}`,
         input: data.messages.map((m) => ({ role: m.role, content: m.content })),
       });
-      return { source: "ai" as const, reply, aiError: null };
+      const m = /\n?\s*VIDEO_DISHES:\s*(.+)\s*$/i.exec(reply);
+      const dishes = m ? m[1].split("|").map((x) => x.replace(/[*`_]/g, "").trim()).filter((x) => x.length >= 2 && x.length <= 80).slice(0, 2) : [];
+      return { source: "ai" as const, reply: m ? reply.slice(0, m.index).trim() : reply, dishes, aiError: null };
     } catch (e) {
       const q = data.messages[data.messages.length - 1].content.toLowerCase();
       const hit = FALLBACK.find((f) => f.keys.some((k) => q.includes(k)));
       const top = ranked.filter((r) => r.risk.status !== "Fresh").slice(0, 3).map((r) => `• ${r.item.name}: ${r.risk.actionLabel}`).join("\n");
       const reply = (hit?.answer ?? "Here's what I'd focus on from your inventory right now:") + (share && top ? `\n\nTop priorities:\n${top}` : "");
-      return { source: "fallback" as const, reply, aiError: errMsg(e) };
+      return { source: "fallback" as const, reply, dishes: [] as string[], aiError: errMsg(e) };
     }
   });
 
