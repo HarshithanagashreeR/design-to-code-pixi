@@ -1,3 +1,6 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles, ChefHat, HandHeart, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +21,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Landing,
+  component: RootRedirect,
 });
 
 const FEATURES = [
@@ -28,7 +31,13 @@ const FEATURES = [
   { icon: BarChart3, title: "Impact analytics", text: "Kilograms saved, money saved and estimated emissions avoided — from recorded events only." },
 ];
 
-function Landing() {
+function RootRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => navigate({ to: data.session ? "/dashboard" : "/auth", replace: true })); }, [navigate]);
+  return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading…</div>;
+}
+
+export function Landing() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">

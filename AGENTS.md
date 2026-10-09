@@ -19,3 +19,4 @@
 
 - Weekly meal plans are generated only in src/lib/plan.functions.ts (planWeek), which re-reads items server-side and validates every entry (no item past its expiry, no spoiled/allergen items) before replacing future planned rows — so AI output can never schedule unsafe food.
 - Barcode lookups go through src/lib/barcode.functions.ts (Open Food Facts + AI shelf-life estimate with a typical-by-category fallback); scanned barcode items save with expiry_source 'estimated' unless the user enters the printed date.
+- Veo cooking videos live in src/lib/cooking-video.functions.ts behind a provider adapter; rows in ai_videos (service-role writes), files in private cooking-videos bucket served by signed URLs — so the provider can change without touching UI.
