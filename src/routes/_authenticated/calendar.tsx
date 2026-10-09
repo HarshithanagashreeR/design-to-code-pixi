@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Fragment, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { CalendarDays, Download, Loader2, RefreshCw, Youtube, CheckCheck, SkipForward } from "lucide-react";
+import { CalendarDays, Download, Loader2, RefreshCw, Youtube, CheckCheck, SkipForward, ChevronLeft, ChevronRight, Plus, ShoppingCart, WandSparkles } from "lucide-react";
 import { PageHeader, EmptyState } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,11 +19,12 @@ import type { GeneratedRecipe } from "@/lib/ai.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
-  head: () => ({ meta: [{ title: "Cooking Calendar — WasteWise AI" }, { name: "description", content: "A 7-day cooking plan that uses your most at-risk food first." }, { property: "og:title", content: "Cooking Calendar — WasteWise AI" }, { property: "og:description", content: "A 7-day cooking plan that uses your most at-risk food first." }] }),
+  head: () => ({ meta: [{ title: "Meal Planner — WasteWise AI" }, { name: "description", content: "A 7-day cooking plan that uses your most at-risk food first." }, { property: "og:title", content: "Meal Planner — WasteWise AI" }, { property: "og:description", content: "A 7-day cooking plan that uses your most at-risk food first." }] }),
   component: CalendarPage,
 });
 
-const SLOTS = ["breakfast", "lunch", "dinner"] as const;
+const SLOTS = ["breakfast", "lunch", "dinner", "snack"] as const;
+const fmtD = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const SLOT_STYLE: Record<string, string> = { breakfast: "border-l-warning bg-warning-soft/60", lunch: "border-l-primary bg-success-soft", dinner: "border-l-sage bg-secondary" };
 
 function icsExport(rows: MealRow[]) {
@@ -42,8 +43,12 @@ function CalendarPage() {
   const gen = useServerFn(planWeek); const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<MealRow | null>(null); const [cook, setCook] = useState<{ row: MealRow; recipe: GeneratedRecipe } | null>(null);
   const today = localToday();
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(today, i)), [today]);
-  const rows = (plan.data ?? []).filter((r) => r.plan_date >= today);
+  const [week, setWeek] = useState(0);
+  const weekDays = useMemo(() => { const dow = (new Date(today + "T00:00:00").getDay() + 6) % 7; const mon = addDays(today, week * 7 - dow); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }, [today, week]);
+  const allRows = plan.data ?? [];
+  const rows = allRows.filter((r) => r.plan_date >= today);
+  const active = (items.data ?? []).filter((i) => i.status === "active") as Array<NonNullable<typeof items.data>[number] & { visual_condition?: string | null }>;
+  const needed = Array.from(new Set(rows.filter((r) => r.status === "planned").flatMap((r) => r.recipe_json.extra ?? []))).slice(0, 20);
   const source = rows[0]?.recipe_json?.source;
   const hasItems = (items.data ?? []).some((i) => i.status === "active");
 
@@ -75,50 +80,56 @@ function CalendarPage() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Cooking Calendar" subtitle="Seven days of meals that use your most at-risk food first."
+      <PageHeader title="Meal Planner" subtitle="Plan meals that use what you already have."
         actions={<>
           {rows.length > 0 && <Button variant="outline" onClick={() => icsExport(rows)}><Download className="h-4 w-4" />Add to my calendar</Button>}
-          <Button onClick={regenerate} disabled={busy || !hasItems}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{rows.length ? "Regenerate plan" : "Create my plan"}</Button>
+          <Button onClick={regenerate} disabled={busy || !hasItems}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}{rows.length ? "Regenerate plan" : "Suggest a plan"}</Button>
         </>} />
       {source && <p className="mb-4 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">{source === "ai" ? "Live AI" : "Offline fallback"}</p>}
 
-      {plan.isLoading ? <div className="grid gap-3 lg:grid-cols-7">{days.map((d) => <Skeleton key={d} className="h-48 rounded-xl" />)}</div>
-        : !hasItems && rows.length === 0 ? <EmptyState icon={CalendarDays} title="No plan yet" text="Scan your food to get a cooking plan." action={<ScanFoodButton variant="default" />} />
-        : rows.length === 0 ? <EmptyState icon={CalendarDays} title="Ready when you are" text="Create a 7-day plan from the food you've scanned." action={<Button onClick={regenerate} disabled={busy}>Create my plan</Button>} />
-        : (
-          <div className="grid gap-3 lg:grid-cols-7">
-            {days.map((d, i) => {
-              const dayRows = rows.filter((r) => r.plan_date === d);
-              const active = (items.data ?? []).filter((it) => it.status === "active");
-              const expiring = active.filter((it) => it.expiry_date === d && (it as { visual_condition?: string | null }).visual_condition !== "visible_spoilage");
-              const throwOut = i === 0 ? active.filter((it) => (it.expiry_date && it.expiry_date < d) || (it as { visual_condition?: string | null }).visual_condition === "visible_spoilage") : [];
-              const dt = new Date(d + "T00:00:00");
-              return (
-                <section key={d} aria-label={dt.toDateString()} className="surface min-w-0 p-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) moveTo(id, d); }}>
-                  <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold"><span>{i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" })}</span><span className="tabular-nums text-xs text-muted-foreground">{dt.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span></h2>
-                  {(throwOut.length > 0 || expiring.length > 0) && (
-                    <ul className="mb-2 space-y-1">
-                      {throwOut.map((it) => <li key={it.id} className="rounded-md bg-danger-soft px-2 py-1 text-[11px] font-semibold text-destructive">🗑 Throw out: {it.name}</li>)}
-                      {expiring.map((it) => <li key={it.id} className="rounded-md bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning-foreground">⏳ Shelf life ends: {it.name}</li>)}
-                    </ul>
-                  )}
-                  {dayRows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Free</p> : (
-                    <ul className="space-y-2">{SLOTS.flatMap((s) => dayRows.filter((r) => r.meal_slot === s)).map((r) => (
-                      <li key={r.id}>
-                        <button draggable={r.status === "planned"} onDragStart={(e) => e.dataTransfer.setData("text/plain", r.id)} onClick={() => setOpen(r)}
-                          className={cn("w-full rounded-lg border-l-4 p-2.5 text-left transition hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", SLOT_STYLE[r.meal_slot], r.status !== "planned" && "opacity-60")}>
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{r.meal_slot}{r.status !== "planned" && ` · ${r.status}`}</span>
-                          <span className={cn("block text-sm font-semibold leading-snug", r.status === "skipped" && "line-through")}>{r.dish_name}</span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{r.items_used.map((u) => u.name).join(", ")}</span>
-                        </button>
-                      </li>
-                    ))}</ul>
-                  )}
-                </section>
-              );
+      <div className="mb-5 flex items-center gap-4">
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous week" onClick={() => setWeek((w) => w - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+        <span className="min-w-44 text-center font-medium tabular-nums">{fmtD(weekDays[0])} – {fmtD(weekDays[6])} {new Date(weekDays[6] + "T00:00:00").getFullYear()}</span>
+        <Button variant="outline" size="icon" className="rounded-full" aria-label="Next week" onClick={() => setWeek((w) => w + 1)}><ChevronRight className="h-4 w-4" /></Button>
+        {week !== 0 && <Button variant="ghost" size="sm" onClick={() => setWeek(0)}>This week</Button>}
+      </div>
+      {plan.isLoading ? <Skeleton className="h-[480px] rounded-2xl" /> : (
+        <div className="overflow-x-auto rounded-2xl border bg-card shadow-[var(--shadow-soft)]">
+          <div className="grid min-w-[900px] grid-cols-[110px_repeat(7,minmax(0,1fr))]">
+            <div className="border-b" />
+            {weekDays.map((d) => <div key={d} className={cn("border-b border-l py-3 text-center text-sm font-medium", d === today && "bg-success-soft text-primary")}>{new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} {new Date(d + "T00:00:00").getDate()}</div>)}
+            <div className="border-b p-3 text-xs font-semibold text-muted-foreground">Shelf life</div>
+            {weekDays.map((d) => {
+              const exp = active.filter((it) => it.expiry_date === d && it.visual_condition !== "visible_spoilage");
+              const out = d === today ? active.filter((it) => (it.expiry_date && it.expiry_date < d) || it.visual_condition === "visible_spoilage") : [];
+              return <div key={d} className={cn("space-y-1 border-b border-l p-1.5", d === today && "bg-success-soft/40")}>
+                {out.map((it) => <p key={it.id} className="truncate rounded bg-danger-soft px-1.5 py-0.5 text-[11px] font-semibold text-destructive" title={it.name}>Throw out: {it.name}</p>)}
+                {exp.map((it) => <p key={it.id} className="truncate rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-foreground" title={it.name}>Ends: {it.name}</p>)}
+              </div>;
             })}
+            {SLOTS.map((s) => <Fragment key={s}>
+              <div className="border-b p-3 text-sm capitalize">{s}</div>
+              {weekDays.map((d) => {
+                const cell = allRows.filter((r) => r.plan_date === d && r.meal_slot === s);
+                return <div key={d} className={cn("min-h-28 space-y-1.5 border-b border-l p-1.5", d === today && "bg-success-soft/40")}
+                  onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id && d >= today) moveTo(id, d); }}>
+                  {cell.map((r) => <button key={r.id} draggable={r.status === "planned"} onDragStart={(e) => e.dataTransfer.setData("text/plain", r.id)} onClick={() => setOpen(r)}
+                    className={cn("w-full rounded-lg border-l-4 p-2 text-left transition hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", SLOT_STYLE[r.meal_slot], r.status !== "planned" && "opacity-60")}>
+                    <span className={cn("block text-xs font-semibold leading-snug", r.status === "skipped" && "line-through")}>{r.dish_name}</span>
+                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{r.status !== "planned" ? r.status : r.items_used.map((u) => u.name).join(", ")}</span>
+                  </button>)}
+                  {cell.length === 0 && d >= today && <Link to="/recipes" aria-label={`Add ${s} on ${d}`} className="grid h-8 place-items-center rounded text-muted-foreground/60 hover:bg-muted hover:text-foreground"><Plus className="h-4 w-4" /></Link>}
+                </div>;
+              })}
+            </Fragment>)}
           </div>
-        )}
+        </div>
+      )}
+      <section className="surface mt-6 p-5">
+        <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="h-4 w-4 text-primary" />Ingredients needed for upcoming meals</h2>
+        {needed.length ? <ul className="mt-3 flex flex-wrap gap-2">{needed.map((n) => <li key={n} className="rounded-full bg-secondary px-3 py-1 text-sm">{n}</li>)}</ul>
+          : <p className="mt-2 text-sm text-muted-foreground">{!hasItems && rows.length === 0 ? "Scan your food, then press Suggest a plan." : "Nothing missing — upcoming meals use what you already have (or have no ingredient list)."}</p>}
+      </section>
       <p className="mt-6 text-xs text-muted-foreground">Plan based on typical shelf life and your recorded dates, not a food-safety test.</p>
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>

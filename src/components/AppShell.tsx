@@ -12,7 +12,7 @@ import { SpoilageAlert } from "./SpoilageAlert";
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Smart Inventory", icon: Refrigerator },
-  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/calendar", label: "Meal Planner", icon: CalendarDays },
   { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
