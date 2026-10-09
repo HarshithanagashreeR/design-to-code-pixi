@@ -15,7 +15,7 @@ import { RolePicker } from "@/components/RolePicker";
 import { RiskBadge } from "@/components/RiskBadge";
 import { useItems, usePrefs, useConsumption, useDonations, useActivity, useUser, useClaims } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty, urgencyBucket } from "@/lib/domain";
-import { useMealPlan, localToday } from "./calendar";
+import { useMealPlan, localToday } from "@/lib/meal-plan";
 import { useProfile } from "@/lib/api";
 import { CalendarDays } from "lucide-react";
 import { computeImpact, weeklySeries } from "@/lib/impact";

@@ -11,8 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ScanFoodButton } from "@/components/FoodScanner";
 import { CookDialog } from "@/components/RecipeCards";
-import { supabase, check, useItems } from "@/lib/api";
-import { planWeek, type PlanUse, type PlanRecipe } from "@/lib/plan.functions";
+import { supabase, useItems } from "@/lib/api";
+import { planWeek } from "@/lib/plan.functions";
+import { useMealPlan, localToday, addDays, type MealRow } from "@/lib/meal-plan";
 import { fmtQty } from "@/lib/domain";
 import type { GeneratedRecipe } from "@/lib/ai.functions";
 import { cn } from "@/lib/utils";
@@ -22,15 +23,8 @@ export const Route = createFileRoute("/_authenticated/calendar")({
   component: CalendarPage,
 });
 
-export type MealRow = { id: string; plan_date: string; meal_slot: "breakfast" | "lunch" | "dinner"; dish_name: string; items_used: PlanUse[]; status: "planned" | "cooked" | "skipped"; recipe_json: PlanRecipe & { source?: string } };
-export const localToday = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const addDays = (iso: string, n: number) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const SLOTS = ["breakfast", "lunch", "dinner"] as const;
 const SLOT_STYLE: Record<string, string> = { breakfast: "border-l-warning bg-warning-soft/60", lunch: "border-l-primary bg-success-soft", dinner: "border-l-sage bg-secondary" };
-
-export function useMealPlan() {
-  return useQuery({ queryKey: ["meal-plan"], queryFn: async () => check(await supabase.from("meal_plan").select("*").gte("plan_date", addDays(localToday(), -1)).order("plan_date").order("meal_slot")) as unknown as MealRow[] });
-}
 
 function icsExport(rows: MealRow[]) {
   const t = { breakfast: "080000", lunch: "130000", dinner: "200000" };
