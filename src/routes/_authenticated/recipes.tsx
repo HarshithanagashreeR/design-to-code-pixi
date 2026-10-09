@@ -14,6 +14,7 @@ import { RiskBadge } from "@/components/RiskBadge";
 import { useItems, usePrefs, useSavedRecipes, supabase, uid } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty } from "@/lib/domain";
 import { generateRecipes, type GeneratedRecipe } from "@/lib/ai.functions";
+import { RecipeCard, CookDialog } from "@/components/RecipeCards";
 
 export const Route = createFileRoute("/_authenticated/recipes")({
   head: () => ({ meta: [{ title: "Recipe Assistant — WasteWise AI" }, { name: "description", content: "Recipes from your inventory that use at-risk food first." }, { property: "og:title", content: "Recipe Assistant — WasteWise AI" }, { property: "og:description", content: "Recipes from your inventory that use at-risk food first." }] }),
@@ -109,56 +110,3 @@ function Recipes() {
   );
 }
 
-function RecipeCard({ r, onSave, onCook, onRemove }: { r: GeneratedRecipe; onSave?: () => void; onCook: () => void; onRemove?: () => void }) {
-  return (
-    <article className="surface p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0"><h3 className="font-display text-xl">{r.title}</h3><p className="mt-1 text-sm text-muted-foreground">{r.description}</p>
-          <p className="mt-2 flex gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Clock className="h-3 w-3" />{r.minutes} min</span><span className="flex items-center gap-1"><Users className="h-3 w-3" />{r.servings} servings</span></p></div>
-        <div className="flex shrink-0 gap-2">
-          {onSave && <Button size="sm" variant="outline" onClick={onSave}><Heart />Save</Button>}
-          {onRemove && <Button size="sm" variant="ghost" onClick={onRemove} aria-label="Remove"><Trash2 /></Button>}
-          <Button size="sm" onClick={onCook}><CheckCheck />I cooked this</Button>
-        </div>
-      </div>
-      {r.uses_up.length > 0 && <p className="mt-3 text-sm"><span className="font-semibold text-primary">Helps use up:</span> {r.uses_up.join(", ")}</p>}
-      <div className="mt-4 grid gap-5 md:grid-cols-[1fr_1.4fr]">
-        <div><p className="text-sm font-semibold">Ingredients</p><ul className="mt-2 space-y-1 text-sm">{r.ingredients.map((i, k) => <li key={k} className="flex justify-between gap-2"><span className={i.inventory_item_id ? "font-medium" : "text-muted-foreground"}>{i.name}{i.inventory_item_id && " •"}</span><span className="text-muted-foreground">{i.quantity}</span></li>)}</ul><p className="mt-1 text-[11px] text-muted-foreground">• from your inventory</p></div>
-        <div><p className="text-sm font-semibold">Steps</p><ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm">{r.steps.map((s, k) => <li key={k}>{s}</li>)}</ol></div>
-      </div>
-      {r.safety_note && <p className="mt-4 flex gap-1.5 text-xs text-warning-foreground"><ShieldAlert className="h-3.5 w-3.5 shrink-0" />{r.safety_note}</p>}
-    </article>
-  );
-}
-
-function CookDialog({ recipe, onClose }: { recipe: GeneratedRecipe | null; onClose: () => void }) {
-  const items = useItems(); const qc = useQueryClient();
-  const linked = useMemo(() => (recipe?.ingredients ?? []).filter((i) => i.inventory_item_id).map((i) => ({ ing: i, item: (items.data ?? []).find((x) => x.id === i.inventory_item_id && x.status === "active") })).filter((x) => x.item), [recipe, items.data]);
-  const [amt, setAmt] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
-  useEffect(() => { const a: Record<string, string> = {}; linked.forEach(({ ing, item }) => { a[item!.id] = ing.use_amount != null ? String(ing.use_amount) : ""; }); setAmt(a); }, [linked]);
-  async function go() {
-    setBusy(true);
-    try {
-      const lines = linked.map(({ item }) => ({ item: item!.id, qty: Number(amt[item!.id]) })).filter((l) => l.qty > 0);
-      for (const { item } of linked) { const v = Number(amt[item!.id]); if (v > Number(item!.quantity)) throw new Error(`${item!.name}: only ${fmtQty(item!.quantity, item!.unit)} available`); }
-      let n = 0;
-      if (lines.length) { const { data, error } = await supabase.rpc("cook_recipe", { _title: recipe!.title, _lines: lines as never }); if (error) throw error; n = Number(data); }
-      await qc.invalidateQueries();
-      toast.success(n ? `Updated ${n} inventory item(s)` : "Nothing to update"); onClose();
-    } catch (e) { toast.error((e as Error).message); await qc.invalidateQueries(); } finally { setBusy(false); }
-  }
-  return (
-    <Dialog open={!!recipe} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>Mark ingredients as used</DialogTitle><DialogDescription>Confirm how much of each inventory item you used for “{recipe?.title}”.</DialogDescription></DialogHeader>
-        {linked.length === 0 ? <p className="text-sm text-muted-foreground">This recipe isn't linked to active inventory items.</p> : (
-          <ul className="space-y-3">{linked.map(({ item }) => (
-            <li key={item!.id} className="grid grid-cols-[1fr_110px] items-center gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item!.name}</p><p className="text-xs text-muted-foreground">{fmtQty(item!.quantity, item!.unit)} available</p></div>
-              <Input type="number" step="any" min={0} max={Number(item!.quantity)} aria-label={`Amount of ${item!.name} in ${item!.unit}`} value={amt[item!.id] ?? ""} placeholder={item!.unit} onChange={(e) => setAmt((a) => ({ ...a, [item!.id]: e.target.value }))} /></li>
-          ))}</ul>
-        )}
-        <DialogFooter><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy || linked.length === 0}>Update inventory</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
