@@ -65,7 +65,7 @@ function expiryPoints(days: number): number {
 }
 
 /** Transparent rule-based waste-risk score (0–100). Not a spoilage detector. */
-export function assessRisk(item: Pick<FoodItem, "category" | "quantity" | "unit" | "expiry_date" | "storage" | "daily_use" | "name" | "kg_per_unit">, weights: RiskWeights = DEFAULT_WEIGHTS): RiskResult {
+export function assessRisk(item: Pick<FoodItem, "category" | "quantity" | "unit" | "expiry_date" | "storage" | "daily_use" | "name" | "kg_per_unit"> & { expiry_source?: string | null }, weights: RiskWeights = DEFAULT_WEIGHTS): RiskResult {
   const days = daysUntil(item.expiry_date);
   const factors: { label: string; points: number }[] = [];
   let confidence: RiskResult["confidence"] = "high";
@@ -77,6 +77,10 @@ export function assessRisk(item: Pick<FoodItem, "category" | "quantity" | "unit"
     factors.push({ label: `No expiry date recorded — baseline for ${CATEGORY_LABEL[item.category] ?? item.category}`, points: Math.round(base * weights.expiry) });
   } else {
     base = expiryPoints(days);
+    if (item.expiry_source === "estimated") {
+      confidence = "low";
+      factors.push({ label: "Date confidence: low — this date is a typical shelf-life estimate, not read from a label", points: 0 });
+    }
     factors.push({
       label: days < 0 ? `Expiry date passed ${-days} day(s) ago` : days === 0 ? "Expires today" : `${days} day(s) until recorded expiry`,
       points: Math.round(base * weights.expiry),
