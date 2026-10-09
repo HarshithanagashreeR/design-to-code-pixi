@@ -65,6 +65,7 @@ export function AppShell() {
       {open && (
         <div className="fixed inset-x-0 top-[57px] bottom-0 z-20 flex flex-col justify-between overflow-y-auto bg-sidebar p-4 lg:hidden">{nav}{footer}</div>
       )}
+      <SpoilageAlert />
       <div className="min-w-0"><JudgeOverlay /><main className="min-w-0 px-4 pb-28 pt-6 sm:px-8 sm:pt-8 lg:pb-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main></div>
       <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden">
         {BOTTOM.slice(0, 2).map((n) => <BottomLink key={n.to} {...n} />)}
