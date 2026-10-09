@@ -74,11 +74,13 @@ function readings(raw: string): [string, string] | null {
 }
 const fmt = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-export function ScanFoodButton({ onManual, variant = "outline" }: { onManual?: () => void; variant?: "outline" | "default" }) {
+export function ScanFoodButton({ onManual, variant = "outline", floating }: { onManual?: () => void; variant?: "outline" | "default"; floating?: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>
-    {open && createPortal(<FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual(); }} />, document.body)}
+    {floating
+      ? <button aria-label="Scan food" onClick={() => setOpen(true)} className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-[var(--shadow-lift)] ring-4 ring-background transition-transform active:scale-95"><ScanLine className="h-6 w-6" /></button>
+      : <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>}
+    {open && createPortal(<FoodScanner onClose={() => setOpen(false)} onManual={() => { setOpen(false); onManual?.(); }} />, document.body)}
   </>;
 }
 
