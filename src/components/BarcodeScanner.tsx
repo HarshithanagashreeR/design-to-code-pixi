@@ -80,7 +80,7 @@ function BarcodeScanner({ onClose }: { onClose: () => void }) {
   }
   async function saveRecipe(r: GeneratedRecipe) {
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
-    const { error } = await supabase.from("saved_recipes").insert({ user_id: u.user.id, title: r.title, recipe: r as never } as never);
+    const { error } = await supabase.from("saved_recipes").insert({ user_id: u.user.id, title: r.title, data: r as never, source: ideas?.source === "ai" ? "ai" : "curated" });
     error ? toast.error(error.message) : toast.success("Recipe saved");
   }
 
