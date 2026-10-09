@@ -59,7 +59,7 @@ function Dashboard() {
       {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
       {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
-      <div className="mb-6 grid gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="surface p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" />Today's cooking plan</h2><Link to="/calendar" className="text-sm font-semibold text-primary">Calendar →</Link></div>
           {(() => { const next = (plan.data ?? []).filter((r) => r.status === "planned" && r.plan_date >= localToday()).slice(0, 3);
