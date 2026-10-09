@@ -14,7 +14,7 @@ import { RiskBadge } from "@/components/RiskBadge";
 import { useItems, usePrefs, useSavedRecipes, supabase, uid } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty } from "@/lib/domain";
 import { generateRecipes, type GeneratedRecipe } from "@/lib/ai.functions";
-import { RecipeCard, CookDialog } from "@/components/RecipeCards";
+import { RecipeCard, CookDialog, MyVideos } from "@/components/RecipeCards";
 
 export const Route = createFileRoute("/_authenticated/recipes")({
   head: () => ({ meta: [{ title: "Recipe Assistant — WasteWise AI" }, { name: "description", content: "Recipes from your inventory that use at-risk food first." }, { property: "og:title", content: "Recipe Assistant — WasteWise AI" }, { property: "og:description", content: "Recipes from your inventory that use at-risk food first." }] }),
