@@ -1,7 +1,8 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, Refrigerator, Sparkles, ChefHat, HandHeart, MessageCircle, BarChart3, Settings, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Refrigerator, Sparkles, ChefHat, HandHeart, MessageCircle, BarChart3, Settings, LogOut, Menu, X, CalendarDays } from "lucide-react";
+import { ScanFoodButton } from "./FoodScanner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./Logo";
 import { useProfile } from "@/lib/api";
@@ -10,6 +11,7 @@ import { JudgeOverlay } from "./JudgeMode";
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Smart Inventory", icon: Refrigerator },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
@@ -63,9 +65,19 @@ export function AppShell() {
       {open && (
         <div className="fixed inset-x-0 top-[57px] bottom-0 z-20 flex flex-col justify-between overflow-y-auto bg-sidebar p-4 lg:hidden">{nav}{footer}</div>
       )}
-      <div className="min-w-0"><JudgeOverlay /><main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main></div>
+      <div className="min-w-0"><JudgeOverlay /><main className="min-w-0 px-4 pb-28 pt-6 sm:px-8 sm:pt-8 lg:pb-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main></div>
+      <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t bg-card/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden">
+        {BOTTOM.slice(0, 2).map((n) => <BottomLink key={n.to} {...n} />)}
+        <div className="grid justify-items-center"><ScanFoodButton floating /></div>
+        {BOTTOM.slice(2).map((n) => <BottomLink key={n.to} {...n} />)}
+      </nav>
     </div>
   );
+}
+
+const BOTTOM = [NAV[0], NAV[1], NAV[2], NAV[4]] as const;
+function BottomLink({ to, label, icon: Icon }: (typeof NAV)[number]) {
+  return <Link to={to} className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium text-muted-foreground transition-colors" activeProps={{ className: "text-primary" }}><Icon className="h-5 w-5" />{label.replace("Smart ", "").replace(" Assistant", "s")}</Link>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
