@@ -23,12 +23,11 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/dashboard", replace: true }); });
@@ -44,14 +43,19 @@ function AuthPage() {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/dashboard", data: { display_name: name || undefined } } });
         if (error) throw error;
-        if (!data.session) { setSent(email); setMode("signin"); }
+        if (!data.session) {
+          const { error: e2 } = await supabase.auth.signInWithPassword({ email, password });
+          if (e2) { if (/invalid login/i.test(e2.message)) { toast.error("This email already has an account. Sign in instead."); setMode("signin"); return; } throw e2; }
+        }
+        toast.success("Account created — welcome! Scan your first item.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Authentication failed";
-      if (/not confirmed/i.test(msg)) toast.error("Please confirm your email first — check your inbox for the link.");
+      if (/already registered|already been registered/i.test(msg)) { toast.error("This email already has an account. Sign in instead."); setMode("signin"); }
+      else if (/not confirmed/i.test(msg)) toast.error("Please confirm your email first — check your inbox for the link.");
       else if (/invalid login/i.test(msg)) toast.error("Email or password is incorrect. New here? Choose “Create an account” below.");
       else toast.error(msg);
     } finally { setBusy(false); }
@@ -68,7 +72,7 @@ function AuthPage() {
         <Link to="/" className="mb-10"><Logo /></Link>
         <div className="mx-auto w-full max-w-sm fade-up">
           <h1 className="font-display text-3xl">{mode === "signin" ? "Welcome back" : "Create your workspace"}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">New accounts start with a clearly labelled demo workspace you can reset or clear anytime.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{mode === "signup" ? "Create your account and start scanning your food right away — no email confirmation needed." : "Sign in to pick up where you left off."}</p>
           <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">Continue with Google</Button>
           <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
           <form onSubmit={submit} className="space-y-4">
