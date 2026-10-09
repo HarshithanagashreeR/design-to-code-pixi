@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { callResponses, AiUnavailableError } from "./ai-gateway";
+import { AiUnavailableError } from "./ai-gateway";
 import { callAi } from "./gemini";
 import { rankItems, prefsWeights, containsAllergen, fmtQty, daysUntil, CATEGORY_LABEL, type FoodItem } from "./domain";
 
@@ -32,8 +32,7 @@ export const optimizeInventory = createServerFn({ method: "POST" })
     }));
     if (plan.length === 0) return { source: "rules" as const, summary: "Nothing at risk right now. Your inventory looks healthy.", plan, aiError: null };
     try {
-      const out = await callResponses({
-        apiKey: process.env["LOVABLE_API_KEY"],
+      const out = await callAi({
         instructions: "You are WasteWise AI, a food-waste prevention coach. You receive a rule-engine plan. Do NOT change actions, scores, or safety guidance and never invent items. Write a 2-sentence overall summary and, per item, a short practical tip (max 25 words) consistent with the given action. Never claim food is safe to eat; expired items must not be eaten or donated.",
         input: JSON.stringify({ household_size: null, plan: plan.map(({ item_id, name, quantity, status, action_label, reasons, safety }) => ({ item_id, name, quantity, status, action_label, reasons, safety })) }),
         schema: { name: "plan_notes", schema: {
@@ -74,7 +73,7 @@ export const generateRecipes = createServerFn({ method: "POST" })
     const { items, prefs } = await loadContext(context.supabase);
     const allergies = Array.from(new Set([...(prefs?.allergies ?? []), ...data.allergies])).filter(Boolean);
     // Hard safety rule: expired items are never offered to recipes
-    const usable = items.filter((i) => { const d = daysUntil(i.expiry_date); return d === null || d >= 0; });
+    const usable = items.filter((i) => { const d = daysUntil(i.expiry_date); return (d === null || d >= 0) && !containsAllergen(i.name + " " + i.category, allergies); });
     const excludedExpired = items.filter((i) => !usable.includes(i)).map((i) => i.name);
     const ranked = rankItems(usable, prefsWeights(prefs));
     const chosen = data.itemIds.length ? ranked.filter((r) => data.itemIds.includes(r.item.id)) : ranked.slice(0, 8);
@@ -178,8 +177,7 @@ export const scanFoodImage = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => scanInput.parse(d))
   .handler(async ({ data }) => {
     try {
-      const out = await callResponses({
-        apiKey: process.env["LOVABLE_API_KEY"],
+      const out = await callAi({
         instructions: "Identify food items visible in the image (or listed on the grocery receipt). Return likely names, a category, estimated quantity and unit, and your confidence 0-1. Do NOT guess expiry dates. If nothing is food, return an empty list.",
         input: [{ role: "user", content: [
           { type: "input_text", text: data.kind === "receipt" ? "Extract food line items from this receipt." : "List the food items in this photo." },

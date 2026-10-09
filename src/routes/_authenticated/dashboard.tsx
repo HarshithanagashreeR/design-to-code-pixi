@@ -6,6 +6,7 @@ import { PageHeader, DemoBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ItemForm } from "@/components/ItemForm";
+import { RolePicker } from "@/components/RolePicker";
 import { RiskBadge } from "@/components/RiskBadge";
 import { useItems, usePrefs, useConsumption, useDonations, useActivity, useUser, useClaims } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty } from "@/lib/domain";
@@ -45,6 +46,7 @@ function Dashboard() {
 
   return (
     <div className="fade-up">
+      <RolePicker />
       <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<Button onClick={() => setOpen(true)}><Plus />Quick add food</Button>} />
       {hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 

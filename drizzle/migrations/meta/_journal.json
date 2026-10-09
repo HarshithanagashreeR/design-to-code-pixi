@@ -8,6 +8,34 @@
       "when": 1791521672412,
       "tag": "0000_wastewise_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791522949039,
+      "tag": "0001_roles_config_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791522969954,
+      "tag": "0002_fix_listing_policy_recursion",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791523104285,
+      "tag": "0003_outcomes_cook_recipe",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791523346977,
+      "tag": "0004_listing_photos_policies",
+      "breakpoints": true
     }
   ]
 }

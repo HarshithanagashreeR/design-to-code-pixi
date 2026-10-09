@@ -28,7 +28,7 @@ function Inventory() {
   const [q, setQ] = useState(""); const [cat, setCat] = useState("all"); const [store, setStore] = useState("all"); const [risk, setRisk] = useState("all");
   const [sort, setSort] = useState("risk"); const [group, setGroup] = useState("none"); const [showDone, setShowDone] = useState(false);
   const [edit, setEdit] = useState<FoodItem | null>(null); const [formOpen, setFormOpen] = useState(false);
-  const [outcome, setOutcome] = useState<{ item: FoodItem; kind: "consumed" | "discarded" } | null>(null);
+  const [outcome, setOutcome] = useState<{ item: FoodItem; kind: "consumed" | "discarded" | "donated" } | null>(null);
   const [toDelete, setToDelete] = useState<FoodItem | null>(null); const [scanOpen, setScanOpen] = useState(false);
   const w = prefsWeights(prefs.data);
 
@@ -87,7 +87,7 @@ function Inventory() {
   );
 }
 
-function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: ReturnType<typeof assessRisk>; onEdit: () => void; onOutcome: (k: "consumed" | "discarded") => void; onDelete: () => void }) {
+function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: ReturnType<typeof assessRisk>; onEdit: () => void; onOutcome: (k: "consumed" | "discarded" | "donated") => void; onDelete: () => void }) {
   const [why, setWhy] = useState(false);
   const active = item.status === "active";
   return (
@@ -114,6 +114,7 @@ function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: 
         <div className="flex flex-wrap gap-1.5 sm:justify-end">
           {active && <Button size="sm" variant="secondary" onClick={() => onOutcome("consumed")}><Utensils />Used</Button>}
           {active && r.donationEligible && <Button size="sm" variant="outline" asChild><Link to="/rescue" search={{ donate: item.id }}><HandHeart />Donate</Link></Button>}
+          {active && <Button size="sm" variant="outline" onClick={() => onOutcome("donated")}>Donated</Button>}
           {active && <Button size="sm" variant="ghost" onClick={() => onOutcome("discarded")} aria-label="Mark discarded"><Ban /></Button>}
           <Button size="sm" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil /></Button>
           <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 /></Button>

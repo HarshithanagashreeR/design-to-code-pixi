@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Send, Loader2, Sparkles, BookOpen } from "lucide-react";
@@ -13,11 +14,26 @@ export const Route = createFileRoute("/_authenticated/assistant")({
 });
 
 type Msg = { role: "user" | "assistant"; content: string; source?: "ai" | "fallback" };
+type Action = { label: string; to: "/recipes" | "/rescue" | "/optimize" | "/inventory"; text: string };
+const ACTIONS: { keys: RegExp; a: Action }[] = [
+  { keys: /recipe|cook|dinner|meal/i, a: { label: "Generate a recipe", to: "/recipes", text: "Open the Recipe Assistant to generate recipes from your at-risk items. Nothing changes until you confirm there." } },
+  { keys: /donat|share|rescue|surplus/i, a: { label: "List surplus for rescue", to: "/rescue", text: "Open Food Rescue, where you can review a listing before publishing it." } },
+  { keys: /urgent|priorit|plan|expir/i, a: { label: "Open Priority Queue", to: "/optimize", text: "See your ranked items and build a 3-day plan." } },
+  { keys: /stor|fridge|freez|discard|log/i, a: { label: "Update inventory", to: "/inventory", text: "Open Smart Inventory to edit storage or log what you used. You'll confirm each change." } },
+];
+const actionsFor = (t: string) => ACTIONS.filter((x) => x.keys.test(t)).slice(0, 3).map((x) => x.a);
+function friendly(e: unknown) {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/fetch|network|Failed to/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
+  if (/429|rate/i.test(m)) return "The assistant is busy right now. Please wait a moment and try again.";
+  return m;
+}
 const SUGGESTIONS = ["What should I cook tonight with what's expiring?", "How should I store spinach and bread to last longer?", "Can I donate cooked rice from yesterday?", "Plan 3 dinners around my urgent items"];
 
 function Assistant() {
   const ask = useServerFn(askAssistant);
   const [msgs, setMsgs] = useState<Msg[]>([]); const [text, setText] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  const navigate = useNavigate(); const [pending, setPending] = useState<Action | null>(null);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
@@ -29,7 +45,7 @@ function Assistant() {
       const r = await ask({ data: { messages: next.slice(-20).map(({ role, content }) => ({ role, content })) } });
       setMsgs([...next, { role: "assistant", content: r.reply, source: r.source }]);
       if (r.aiError) setErr(r.aiError);
-    } catch (e) { setErr((e as Error).message); setMsgs(next); } finally { setBusy(false); }
+    } catch (e) { setErr(friendly(e)); setMsgs(next); } finally { setBusy(false); }
   }
 
   return (
@@ -45,7 +61,8 @@ function Assistant() {
             <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
               <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                 {m.content}
-                {m.source && <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">{m.source === "ai" ? <><Sparkles className="h-3 w-3" />Live AI response</> : <><BookOpen className="h-3 w-3" />Curated guidance (AI unavailable)</>}</p>}
+                {m.source && <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">{m.source === "ai" ? <><Sparkles className="h-3 w-3" />Live AI</> : <><BookOpen className="h-3 w-3" />Offline fallback</>}</p>}
+                {m.role === "assistant" && actionsFor(m.content).length > 0 && <div className="mt-3 flex flex-wrap gap-2">{actionsFor(m.content).map((a) => <Button key={a.label} size="sm" variant="outline" onClick={() => setPending(a)}>{a.label}</Button>)}</div>}
               </div>
             </div>
           ))}
@@ -58,6 +75,12 @@ function Assistant() {
           <Button disabled={busy || !text.trim()} aria-label="Send"><Send /></Button>
         </form>
       </div>
+      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>{pending?.label}?</AlertDialogTitle><AlertDialogDescription>{pending?.text} The assistant never changes your records by itself.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => pending && navigate({ to: pending.to })}>Continue</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
