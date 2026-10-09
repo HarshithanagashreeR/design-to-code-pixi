@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useListings, useClaims, useItems, useUser, useProfile, useRpc, supabase, uid } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
+import { useJudge } from "@/components/JudgeMode";
 import { CATEGORIES, CATEGORY_LABEL, UNITS, fmtQty, listingEffectiveStatus, daysUntil, type Listing } from "@/lib/domain";
 
 export const Route = createFileRoute("/_authenticated/rescue")({
@@ -30,7 +31,7 @@ const sel = "h-9 rounded-md border border-input bg-card px-2 text-sm";
 const timeLeft = (d: string) => { const h = (new Date(d).getTime() - Date.now()) / 36e5; return h <= 0 ? "Deadline passed" : h < 24 ? `${Math.round(h)} h left` : `${Math.round(h / 24)} days left`; };
 
 function Rescue() {
-  const { donate } = Route.useSearch(); const navigate = useNavigate();
+  const { donate } = Route.useSearch(); const navigate = useNavigate(); const judge = useJudge();
   const listings = useListings(); const claims = useClaims(); const user = useUser();
   const [q, setQ] = useState(""); const [cat, setCat] = useState("all"); const [within, setWithin] = useState("all"); const [minQty, setMinQty] = useState("");
   const [claimFor, setClaimFor] = useState<Listing | null>(null); const [detail, setDetail] = useState<Listing | null>(null);
@@ -52,7 +53,7 @@ function Rescue() {
   return (
     <div className="fade-up">
       <PageHeader title="Food Rescue" subtitle="Share surplus, claim what you can use. Status flows Available → Claimed → Pickup confirmed → Completed." actions={<Button onClick={() => setCreateOpen(true)}><Plus />List surplus food</Button>} />
-      <Tabs defaultValue="browse">
+      <Tabs key={judge.active ? judge.role + judge.step : "n"} defaultValue={!judge.active ? "browse" : judge.step === 5 ? "claims" : judge.role === "donor" ? "mine" : "browse"}>
         <TabsList><TabsTrigger value="browse">Browse ({browse.length})</TabsTrigger><TabsTrigger value="mine">My listings ({mine.length})</TabsTrigger><TabsTrigger value="claims">My claims ({myClaims.length})</TabsTrigger></TabsList>
 
         <TabsContent value="browse" className="mt-4">
