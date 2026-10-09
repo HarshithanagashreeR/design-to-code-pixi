@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callResponses, AiUnavailableError } from "./ai-gateway";
+import { callAi } from "./gemini";
 import { rankItems, prefsWeights, containsAllergen, fmtQty, daysUntil, CATEGORY_LABEL, type FoodItem } from "./domain";
 
 function errMsg(e: unknown) {
@@ -84,8 +85,8 @@ export const generateRecipes = createServerFn({ method: "POST" })
 
     try {
       if (ctx.length === 0) throw new AiUnavailableError("No usable inventory selected");
-      const out = await callResponses({
-        apiKey: process.env["LOVABLE_API_KEY"],
+      const out = await callAi({
+        
         instructions: `You create home recipes that prioritise ingredients marked Urgent or Use Soon. Use ONLY inventory items provided plus common pantry staples (salt, oil, spices, water). Strictly exclude these allergens and anything containing them: ${allergies.join(", ") || "none"}. Diet: ${data.diet || "none"}. Max ${data.minutes} minutes, ${data.servings} servings, cuisine: ${data.cuisine}. For inventory ingredients set inventory_item_id to the given id and use_amount to the amount used in the item's own unit (never more than available); for staples set both null. Include proper food-safety steps (cooking temps, reheating). Return 3 recipes.`,
         input: JSON.stringify({ inventory: ctx }),
         schema: { name: "recipes", schema: {
@@ -151,8 +152,8 @@ export const askAssistant = createServerFn({ method: "POST" })
     const ranked = rankItems(items, prefsWeights(prefs)).slice(0, 25);
     const inv = share ? ranked.map((r) => `${r.item.name} — ${fmtQty(r.item.quantity, r.item.unit)}, ${CATEGORY_LABEL[r.item.category]}, ${r.item.storage}, ${r.risk.status} (risk ${r.risk.score}${r.risk.days !== null ? `, ${r.risk.days}d left` : ", no date"})`).join("\n") : "(user has not shared inventory)";
     try {
-      const reply = await callResponses({
-        apiKey: process.env["LOVABLE_API_KEY"],
+      const reply = await callAi({
+        
         instructions: `You are WasteWise AI's sustainability assistant. Help reduce food waste: using inventory, safe storage, meal planning, donation eligibility, sustainable shopping, understanding impact. Be concise (under 180 words), practical, use short bullet points. Briefly explain reasoning. Never claim a food is safe based on dates; advise inspection and official guidance for safety. Never suggest eating or donating expired perishable food. Only reference inventory items listed below.\nUser allergies: ${(prefs?.allergies ?? []).join(", ") || "none"}; diet: ${(prefs?.dietary ?? []).join(", ") || "none"}.\nCurrent inventory (ranked by waste risk):\n${inv}`,
         input: data.messages.map((m) => ({ role: m.role, content: m.content })),
       });
