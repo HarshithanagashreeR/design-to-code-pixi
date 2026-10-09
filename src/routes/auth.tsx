@@ -43,13 +43,16 @@ function AuthPage() {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/dashboard", data: { display_name: name || undefined } } });
         if (error) throw error;
-        if (!data.session) toast.success("Check your inbox to confirm your email, then sign in.");
+        if (!data.session) { setSent(email); setMode("signin"); }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed");
+      const msg = err instanceof Error ? err.message : "Authentication failed";
+      if (/not confirmed/i.test(msg)) toast.error("Please confirm your email first — check your inbox for the link.");
+      else if (/invalid login/i.test(msg)) toast.error("Email or password is incorrect. New here? Choose “Create an account” below.");
+      else toast.error(msg);
     } finally { setBusy(false); }
   }
 

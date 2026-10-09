@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## WasteWise AI architecture
+- Pure domain logic (risk scoring, units, allergens) lives in src/lib/domain.ts so browser and server share one source of truth.
+- Browser data access goes through src/lib/api.ts hooks; RLS enforces ownership.
+- Quantity/status changes for inventory outcomes and rescue claims happen only in security-definer SQL RPCs so over-claiming and double-counting are impossible.
+- AI calls live in src/lib/ai.functions.ts (auth-required server functions) and always return a rule-based/curated fallback so the app works without AI.
+- Demo rows carry is_demo=true and are seeded per user by a signup trigger; reset/clear RPCs touch only demo rows.
+- tsconfig relaxes index-signature/exactOptional strictness to keep form and Supabase row code readable.
