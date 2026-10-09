@@ -1,3 +1,4 @@
+import herbsImg from "@/assets/settings-herbs.jpg";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -56,7 +57,7 @@ function Settings() {
 
   return (
     <div className="fade-up max-w-3xl">
-      <PageHeader title="Settings" subtitle="Your profile, food needs, scoring rules and privacy." actions={<Button onClick={save} disabled={busy}>Save changes</Button>} />
+      <PageHeader eyebrow="Preferences" image={herbsImg} imageAlt="Potted herbs on a kitchen counter" title="Settings" subtitle="Your profile, food needs, scoring rules and privacy." actions={<Button onClick={save} disabled={busy}>Save changes</Button>} />
       <div className="space-y-6">
         <ScanAccuracy />
         <section className="surface grid gap-4 p-5 sm:grid-cols-2">
