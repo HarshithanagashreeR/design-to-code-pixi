@@ -13,11 +13,9 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Smart Inventory", icon: Refrigerator },
   { to: "/calendar", label: "Meal Planner", icon: CalendarDays },
-  { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
   { to: "/assistant", label: "EcoBite AI", icon: MessageCircle },
-  { to: "/impact", label: "Impact", icon: BarChart3 },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
