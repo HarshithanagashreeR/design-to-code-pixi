@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Sparkles, ChefHat, HandHeart, BarChart3, ScanSearch, Gauge, ListChecks, Recycle } from "lucide-react";
+import { ArrowRight, Sparkles, ChefHat, HandHeart, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import heroImg from "@/assets/hero-food.jpg";
 import rescueImg from "@/assets/rescue.jpg";
+import cookImg from "@/assets/cook.jpg";
+import { ScanLine, CalendarDays, CookingPot } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -11,7 +13,9 @@ export const Route = createFileRoute("/")({
       { title: "WasteWise AI — Save Food. Reduce Waste. Multiply Impact." },
       { name: "description", content: "WasteWise AI predicts which food is about to be wasted, recommends the next best action, and connects surplus with people who need it." },
       { property: "og:title", content: "WasteWise AI — AI-powered food-waste prevention" },
-      { property: "og:description", content: "Detect, predict, decide, act and measure: an intelligent loop for rescuing edible food." },
+      { property: "og:description", content: "Scan your food, get a cooking plan, and cook what's about to go to waste first." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Landing,
@@ -22,14 +26,6 @@ const FEATURES = [
   { icon: ChefHat, title: "Smart recipes", text: "Recipes built from what you already have, prioritising at-risk ingredients and respecting allergies." },
   { icon: HandHeart, title: "Food rescue marketplace", text: "List surplus, claim what you need, and track every handover from claimed to completed." },
   { icon: BarChart3, title: "Impact analytics", text: "Kilograms saved, money saved and estimated emissions avoided — from recorded events only." },
-];
-
-const LOOP = [
-  { icon: ScanSearch, step: "Detect", text: "Add food manually or scan a photo or receipt." },
-  { icon: Gauge, step: "Predict", text: "Risk is scored from expiry, quantity and storage." },
-  { icon: ListChecks, step: "Decide", text: "The engine ranks items and picks an action." },
-  { icon: HandHeart, step: "Act", text: "Cook, plan, freeze or share the surplus." },
-  { icon: Recycle, step: "Measure", text: "Every outcome feeds your impact report." },
 ];
 
 function Landing() {
@@ -43,24 +39,48 @@ function Landing() {
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-8 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
-        <div className="fade-up">
-          <p className="mb-4 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-bold uppercase tracking-wider text-secondary-foreground">AI for Sustainability</p>
-          <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">Save Food. Reduce Waste. <span className="italic text-primary">Multiply Impact.</span></h1>
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground">WasteWise AI spots the food in your kitchen, hostel or store that's about to be wasted, tells you the single best thing to do with it, and connects surplus with people who can use it.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg"><Link to="/auth">Start Saving Food <ArrowRight /></Link></Button>
-            <Button asChild size="lg" variant="outline"><Link to="/auth">Explore Food Rescue</Link></Button>
+      <section className="hero-bg">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-8 lg:grid-cols-[1fr_1.1fr] lg:pt-14">
+          <div className="fade-up">
+            <p className="mb-5 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">Save Food. Reduce Waste. Multiply Impact.</p>
+            <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">Snap your fridge. <span className="italic text-primary">Cook what's about to spoil.</span></h1>
+            <p className="mt-6 max-w-lg text-lg text-muted-foreground">Take a photo of your food. WasteWise AI sorts it, tells you what to cook first, and builds your week's meals around it.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg"><Link to="/auth">Start for free <ArrowRight /></Link></Button>
+              <Button asChild size="lg" variant="outline"><Link to="/auth">Sign in</Link></Button>
+            </div>
+          </div>
+          <div className="relative">
+            <img src={heroImg} alt="Palak, bhindi, tomatoes, lauki, carrots, coriander and dal on a linen table" width={1600} height={1104} className="aspect-[4/3] w-full rounded-2xl object-cover shadow-[var(--shadow-lift)]" />
+            <div className="surface absolute -bottom-6 left-4 w-64 p-4 sm:-left-6">
+              <p className="text-xs font-semibold text-muted-foreground">Cook today</p>
+              <p className="mt-1 font-semibold">Palak dal · lunch</p>
+              <p className="mt-1 text-xs text-muted-foreground">Palak expires soonest, so cook it first.</p>
+            </div>
           </div>
         </div>
-        <div className="relative">
-          <img src={heroImg} alt="Fresh vegetables, bread, eggs and herbs on a linen table" width={1600} height={1104} className="aspect-[4/3] w-full rounded-2xl object-cover shadow-[var(--shadow-lift)]" />
-          <div className="surface absolute -bottom-6 left-4 w-64 p-4 sm:left-[-1.5rem]">
-            <p className="text-xs font-semibold text-muted-foreground">Next best action</p>
-            <p className="mt-1 font-semibold">Baby spinach · 200 g</p>
-            <div className="mt-2 flex items-center gap-2"><span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-destructive">Urgent · 82</span><span className="text-xs text-muted-foreground">Cook it today</span></div>
-          </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <h2 className="font-display text-3xl sm:text-4xl">Three steps. Less waste.</h2>
+        <ol className="mt-10 grid gap-5 md:grid-cols-3">
+          {[[ScanLine, "Scan", "Point your camera at your food. Items, dates and freshness are read for you."], [CalendarDays, "Plan", "Get a 7-day cooking calendar that uses the most at-risk food first."], [CookingPot, "Cook", "Follow the recipe, tap “Mark cooked”, and your kitchen updates itself."]].map(([Icon, t, d], i) => { const I = Icon as typeof ScanLine; return (
+            <li key={t as string} className="surface relative p-6">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary"><I className="h-5 w-5" /></span>
+              <p className="mt-5 text-xs font-semibold tabular-nums text-muted-foreground">Step {i + 1}</p>
+              <h3 className="mt-1 font-display text-2xl">{t as string}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{d as string}</p>
+            </li>); })}
+        </ol>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 md:grid-cols-2">
+        <div className="md:order-2">
+          <h2 className="font-display text-3xl sm:text-4xl">Your week, planned around what's in the fridge.</h2>
+          <p className="mt-4 text-muted-foreground">Leafy greens first, soft vegetables next, roots last. Allergies are respected, and nothing is planned after its date.</p>
+          <Button asChild className="mt-6"><Link to="/auth">Get my plan <ArrowRight /></Link></Button>
         </div>
+        <img src={cookImg} alt="Stirring palak dal in a steel kadai" loading="lazy" width={1200} height={912} className="aspect-[4/3] w-full rounded-2xl object-cover" />
       </section>
 
       <section className="border-y bg-cream/60">
@@ -88,22 +108,6 @@ function Landing() {
               <p className="mt-2 text-sm text-muted-foreground">{text}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="bg-forest text-primary-foreground">
-        <div className="mx-auto max-w-6xl px-5 py-20">
-          <h2 className="font-display text-3xl sm:text-4xl">How it works</h2>
-          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-            {LOOP.map(({ icon: Icon, step, text }, i) => (
-              <li key={step} className="rounded-xl border border-primary-foreground/15 p-5">
-                <Icon className="h-5 w-5 text-sage" />
-                <p className="mt-4 text-xs font-bold uppercase tracking-wider text-sage">0{i + 1}</p>
-                <p className="mt-1 text-lg font-semibold">{step}</p>
-                <p className="mt-1 text-sm text-primary-foreground/75">{text}</p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
