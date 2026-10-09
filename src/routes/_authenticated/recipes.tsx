@@ -89,7 +89,7 @@ function Recipes() {
               {result && !busy && (
                 <div className="space-y-4">
                   <p className="text-xs text-muted-foreground">
-                    Source: <span className="font-semibold">{result.source === "ai" ? "Live AI-generated" : "Curated recipe library (AI unavailable)"}</span>
+                    Source: <span className="font-semibold">{result.source === "ai" ? "Live AI" : "Offline fallback"}</span>
                     {result.removedForAllergy > 0 && ` · ${result.removedForAllergy} recipe(s) removed for allergens`}
                     {result.excludedExpired.length > 0 && ` · Excluded expired: ${result.excludedExpired.join(", ")}`}
                   </p>
@@ -118,7 +118,7 @@ function RecipeCard({ r, onSave, onCook, onRemove }: { r: GeneratedRecipe; onSav
         <div className="flex shrink-0 gap-2">
           {onSave && <Button size="sm" variant="outline" onClick={onSave}><Heart />Save</Button>}
           {onRemove && <Button size="sm" variant="ghost" onClick={onRemove} aria-label="Remove"><Trash2 /></Button>}
-          <Button size="sm" onClick={onCook}><CheckCheck />Mark ingredients used</Button>
+          <Button size="sm" onClick={onCook}><CheckCheck />I cooked this</Button>
         </div>
       </div>
       {r.uses_up.length > 0 && <p className="mt-3 text-sm"><span className="font-semibold text-primary">Helps use up:</span> {r.uses_up.join(", ")}</p>}
@@ -139,13 +139,10 @@ function CookDialog({ recipe, onClose }: { recipe: GeneratedRecipe | null; onClo
   async function go() {
     setBusy(true);
     try {
+      const lines = linked.map(({ item }) => ({ item: item!.id, qty: Number(amt[item!.id]) })).filter((l) => l.qty > 0);
+      for (const { item } of linked) { const v = Number(amt[item!.id]); if (v > Number(item!.quantity)) throw new Error(`${item!.name}: only ${fmtQty(item!.quantity, item!.unit)} available`); }
       let n = 0;
-      for (const { item } of linked) {
-        const v = Number(amt[item!.id]); if (!(v > 0)) continue;
-        if (v > Number(item!.quantity)) throw new Error(`${item!.name}: only ${fmtQty(item!.quantity, item!.unit)} available`);
-        const { error } = await supabase.rpc("record_item_outcome", { _item: item!.id, _qty: v, _outcome: "consumed" });
-        if (error) throw error; n++;
-      }
+      if (lines.length) { const { data, error } = await supabase.rpc("cook_recipe", { _title: recipe!.title, _lines: lines as never }); if (error) throw error; n = Number(data); }
       await qc.invalidateQueries();
       toast.success(n ? `Updated ${n} inventory item(s)` : "Nothing to update"); onClose();
     } catch (e) { toast.error((e as Error).message); await qc.invalidateQueries(); } finally { setBusy(false); }

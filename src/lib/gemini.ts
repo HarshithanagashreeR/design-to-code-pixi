@@ -2,9 +2,23 @@
 // Falls back to the Lovable AI Gateway when no Gemini key is configured.
 import { AiUnavailableError, callResponses } from "./ai-gateway";
 
-export const GEMINI_MODEL = "gemini-flash-latest";
+export const GEMINI_MODEL = "gemini-3.8-flash";
+// Used once, after a short pause, when the main model is overloaded (503) or rate limited (429).
+export const GEMINI_BACKUP_MODEL = "gemini-flash-lite-latest";
 
-type Msg = { role: string; content: string };
+type Part = { type: string; text?: string; image_url?: string };
+type Msg = { role: string; content: string | Part[] };
+
+function toParts(c: string | Part[]) {
+  if (typeof c === "string") return [{ text: c }];
+  return c.map((p) => {
+    if (p.type === "input_image" && p.image_url) {
+      const m = /^data:([^;]+);base64,(.*)$/.exec(p.image_url);
+      if (m) return { inlineData: { mimeType: m[1], data: m[2] } };
+    }
+    return { text: p.text ?? "" };
+  });
+}
 
 export async function callAi(opts: {
   instructions: string;
@@ -16,20 +30,25 @@ export async function callAi(opts: {
 
   const contents = typeof opts.input === "string"
     ? [{ role: "user", parts: [{ text: opts.input }] }]
-    : opts.input.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    : opts.input.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: toParts(m.content) }));
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
+  const body = JSON.stringify({
       systemInstruction: { parts: [{ text: opts.instructions }] },
       contents,
       ...(opts.schema ? { generationConfig: { responseMimeType: "application/json", responseJsonSchema: opts.schema.schema } } : {}),
-    }),
+    });
+  const call = (model: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body,
   });
+  let res = await call(GEMINI_MODEL);
+  if (res.status === 503 || res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1500));
+    res = await call(GEMINI_BACKUP_MODEL);
+  }
   if (!res.ok || !res.body) {
     let msg = `Gemini request failed (${res.status})`;
     try { const j = (await res.json()) as { error?: { message?: string } }; msg = j.error?.message ?? msg; } catch { /* ignore */ }
+    if (res.status === 503) msg = "Gemini is overloaded right now. Showing offline guidance instead.";
     if (res.status === 429) msg = "Gemini is rate limited or your quota is used up. Try again shortly.";
     if (res.status === 400 && /API key/i.test(msg)) msg = "Your Gemini API key was rejected. Check it in project secrets.";
     throw new AiUnavailableError(msg, res.status);

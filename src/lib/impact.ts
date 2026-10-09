@@ -10,9 +10,12 @@ type Donation = Database["public"]["Tables"]["donation_events"]["Row"];
  * - Money saved = sum of recorded item value on qualifying consumption events.
  * - Emissions avoided = kg saved × configurable emission factor (estimate, not a measurement).
  */
-export function computeImpact(cons: Consumption[], dons: Donation[], userId: string | undefined, factor: number) {
+export function computeImpact(consIn: Consumption[], donsIn: Donation[], userId: string | undefined, factor: number) {
+  const uniq = <T extends { id: string }>(a: T[]) => Array.from(new Map(a.map((x) => [x.id, x])).values());
+  const cons = uniq(consIn); const dons = uniq(donsIn);
   const saved = cons.filter((c) => c.outcome === "consumed" && c.before_expiry !== false);
   const discarded = cons.filter((c) => c.outcome === "discarded");
+  const offPlatform = cons.filter((c) => c.outcome === "donated");
   const donated = dons.filter((d) => d.donor_id === userId);
   const received = dons.filter((d) => d.recipient_id === userId);
   const sum = (a: { kg: number | null }[]) => a.reduce((s, x) => s + (x.kg ? Number(x.kg) : 0), 0);
@@ -21,7 +24,7 @@ export function computeImpact(cons: Consumption[], dons: Donation[], userId: str
   const money = saved.reduce((s, c) => s + (c.value ? Number(c.value) : 0), 0);
   const unweighed = [...saved, ...donated].filter((x) => x.kg == null).length;
   const demoShare = [...saved, ...donated].filter((x) => x.is_demo).length;
-  return { saved, discarded, donated, received, kgConsumed, kgDonated, kgDiscarded, kgSaved, money, co2: kgSaved * factor, unweighed, demoShare, total: saved.length + donated.length };
+  return { offPlatform, saved, discarded, donated, received, kgConsumed, kgDonated, kgDiscarded, kgSaved, money, co2: kgSaved * factor, unweighed, demoShare, total: saved.length + donated.length };
 }
 
 export function weeklySeries(cons: Consumption[], dons: Donation[], userId: string | undefined, weeks = 8) {

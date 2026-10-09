@@ -9,7 +9,7 @@ import { useProfile } from "@/lib/api";
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Smart Inventory", icon: Refrigerator },
-  { to: "/optimize", label: "Prevention Engine", icon: Sparkles },
+  { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
   { to: "/assistant", label: "AI Assistant", icon: MessageCircle },

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Download, Leaf, HandHeart, Trash2, Wallet, Cloud, Info } from "lucide-react";
+import { Download, Leaf, HandHeart, Trash2, Wallet, Cloud, Info, Utensils, Share2 } from "lucide-react";
+import { Tooltip as Tip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { useAppConfig } from "@/components/HowWeScore";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -30,7 +32,9 @@ function Impact() {
   const cons = useConsumption(); const dons = useDonations(); const prefs = usePrefs(); const user = useUser();
   const [range, setRange] = useState<"weekly" | "monthly">("weekly");
   const [excludeDemo, setExcludeDemo] = useState(false);
-  const factor = Number(prefs.data?.emission_factor ?? 2.5);
+  const cfg = useAppConfig();
+  const defaultFactor = Number(cfg.data?.["emission_factor_kg_co2e_per_kg"] ?? 2.5);
+  const factor = Number(prefs.data?.emission_factor ?? defaultFactor);
   const c = useMemo(() => (cons.data ?? []).filter((x) => !excludeDemo || !x.is_demo), [cons.data, excludeDemo]);
   const d = useMemo(() => (dons.data ?? []).filter((x) => !excludeDemo || !x.is_demo), [dons.data, excludeDemo]);
   const im = useMemo(() => computeImpact(c, d, user.data?.id, factor), [c, d, user.data, factor]);
@@ -55,16 +59,17 @@ function Impact() {
   }
 
   const cards = [
-    { icon: Leaf, label: "Food saved", value: `${im.kgSaved.toFixed(1)} kg`, hint: "Measured from recorded events" },
-    { icon: HandHeart, label: "Donated & collected", value: `${im.kgDonated.toFixed(1)} kg`, hint: `${im.donated.length} completed handovers` },
-    { icon: Trash2, label: "Discarded", value: `${im.kgDiscarded.toFixed(1)} kg`, hint: `${im.discarded.length} recorded` },
-    { icon: Wallet, label: "Money saved", value: `₹${im.money.toFixed(0)}`, hint: "Estimated from entered prices" },
-    { icon: Cloud, label: "Emissions avoided", value: `${im.co2.toFixed(1)} kg CO₂e`, hint: "Estimate, not a measurement" },
+    { icon: Leaf, label: "Food saved", value: `${im.kgSaved.toFixed(1)} kg`, hint: "Used before expiry + completed donations", how: "Sum of kg from items logged as used on or before their expiry date, plus your donations that reached COMPLETED. Each event is counted once by its ID." },
+    { icon: Utensils, label: "Used before expiry", value: `${im.kgConsumed.toFixed(1)} kg`, hint: `${im.saved.length} events`, how: "Items you marked as used (or cooked) on or before their recorded expiry date, converted to kg." },
+    { icon: HandHeart, label: "Donated & collected", value: `${im.kgDonated.toFixed(1)} kg`, hint: `${im.donated.length} completed handovers`, how: "Only rescue listings that reached COMPLETED. Claimed or pickup-confirmed handovers are not counted yet." },
+    { icon: Trash2, label: "Discarded", value: `${im.kgDiscarded.toFixed(1)} kg`, hint: `${im.discarded.length} recorded`, how: "Items you logged as discarded, converted to kg. Not counted as saved." },
+    { icon: Wallet, label: "Money saved", value: `₹${im.money.toFixed(0)}`, hint: "From prices you entered", how: "For each used item with a price, its share of the price you entered (price × used ÷ bought). Items without a price add ₹0 — nothing is guessed." },
+    { icon: Cloud, label: "CO₂e avoided", value: `${im.co2.toFixed(1)} kg`, hint: "Illustrative estimate", how: `Food saved (kg) × ${factor} kg CO₂e per kg. This is an illustrative estimate, not a measurement.` },
   ];
 
   return (
     <div className="fade-up">
-      <PageHeader title="Impact Analytics" subtitle="Every number below comes from your recorded consumption and completed donation events." actions={<Button variant="outline" onClick={exportCsv}><Download />Download CSV</Button>} />
+      <PageHeader title="Impact Analytics" subtitle="Every number below comes from your recorded consumption and completed donation events." actions={<><Button variant="outline" onClick={() => shareCard(im, factor)}><Share2 />My Impact image</Button><Button variant="outline" onClick={exportCsv}><Download />Download CSV</Button></>} />
       <label className="mb-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={excludeDemo} onChange={(e) => setExcludeDemo(e.target.checked)} />Exclude demo data ({im.demoShare} of {im.total} saved events are demo)</label>
 
       <section className="mb-6 rounded-2xl bg-forest p-6 text-primary-foreground sm:p-8">
@@ -73,9 +78,9 @@ function Impact() {
         <p className="mt-2 max-w-2xl text-primary-foreground/80">{im.saved.length} items used before expiry and {im.donated.length} completed donations — roughly {im.co2.toFixed(1)} kg CO₂e avoided (estimate) and ₹{im.money.toFixed(0)} not thrown away.</p>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{cards.map(({ icon: Icon, label, value, hint }) => (
-        <div key={label} className="surface p-4"><Icon className="h-4 w-4 text-primary" /><p className="mt-2 text-xs text-muted-foreground">{label}</p><p className="text-xl font-extrabold">{value}</p><p className="text-[11px] text-muted-foreground">{hint}</p></div>
-      ))}</div>
+      <TooltipProvider><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">{cards.map(({ icon: Icon, label, value, hint, how }) => (
+        <div key={label} className="surface p-4"><div className="flex items-center justify-between"><Icon className="h-4 w-4 text-primary" /><Tip><TooltipTrigger aria-label={`How is ${label} calculated?`} className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"><Info className="h-3.5 w-3.5" /></TooltipTrigger><TooltipContent className="max-w-xs"><p className="font-semibold">How is this calculated?</p><p>{how}</p></TooltipContent></Tip></div><p className="mt-2 text-xs text-muted-foreground">{label}</p><p className="text-xl font-extrabold">{value}</p><p className="text-[11px] text-muted-foreground">{hint}</p></div>
+      ))}</div></TooltipProvider>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="surface p-5">
@@ -103,9 +108,24 @@ function Impact() {
           <li><b>Food saved</b> = items you logged as used on or before their expiry date + donations you made that reached COMPLETED. Each event counts once; recipients' received food isn't double-counted.</li>
           <li>Weights use actual quantities: g/ml convert to kg/l; pieces and servings count only when you gave a weight per unit ({im.unweighed} event(s) excluded from kg totals).</li>
           <li><b>Money saved</b> = proportional share of the price you entered for each used item.</li>
-          <li><b>Emissions avoided</b> = kg saved × {factor} kg CO₂e/kg — an illustrative average for mixed food waste (configurable in Settings). It's an estimate, not a direct measurement.</li>
+          <li><b>Emissions avoided</b> = kg saved × {factor} kg CO₂e/kg — an illustrative estimate for mixed food waste (app default {defaultFactor}, set by the app configuration; you can change yours in Settings). It is not a direct measurement.</li>
+          <li>Food you marked as <b>donated directly</b> (outside the app, {im.offPlatform.length} event(s)) is not counted as saved, because the handover can't be verified.</li>
         </ul>
       </section>
     </div>
   );
+}
+
+function shareCard(im: ReturnType<typeof computeImpact>, factor: number) {
+  const W = 1080, H = 1080; const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d")!; const css = getComputedStyle(document.documentElement);
+  const col = (v: string, f: string) => css.getPropertyValue(v).trim() || f;
+  x.fillStyle = col("--forest", "#1f4d3a"); x.fillRect(0, 0, W, H);
+  x.fillStyle = col("--primary-foreground", "#ffffff"); x.font = "bold 44px Inter, sans-serif"; x.fillText("My Impact · WasteWise AI", 80, 140);
+  x.font = "800 150px Inter, sans-serif"; x.fillText(`${im.kgSaved.toFixed(1)} kg`, 80, 380);
+  x.font = "40px Inter, sans-serif"; x.fillText("of food kept out of the bin", 80, 450);
+  const rows = [`${im.saved.length} items used before expiry`, `${im.donated.length} completed donations`, `₹${im.money.toFixed(0)} saved (from my prices)`, `~${im.co2.toFixed(1)} kg CO₂e avoided*`];
+  x.font = "44px Inter, sans-serif"; rows.forEach((r, i) => x.fillText(r, 80, 600 + i * 80));
+  x.font = "26px Inter, sans-serif"; x.globalAlpha = 0.75; x.fillText(`*Illustrative estimate: kg saved × ${factor} kg CO₂e/kg. Save Food. Reduce Waste. Multiply Impact.`, 80, 1010);
+  const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "my-wastewise-impact.png"; a.click();
 }

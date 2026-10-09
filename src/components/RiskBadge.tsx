@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function RiskBadge({ status, score }: { status: RiskStatus; score?: number }) {
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold", STATUS_STYLE[status])}>
-      {status}{score !== undefined && <span className="opacity-75">· {score}</span>}
+      {status === "Unknown" ? "No date" : status}{score !== undefined && <span className="opacity-75">· {score}</span>}
     </span>
   );
 }

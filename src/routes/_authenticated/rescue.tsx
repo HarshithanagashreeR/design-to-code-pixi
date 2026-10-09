@@ -66,6 +66,7 @@ function Rescue() {
             : browse.length === 0 ? <EmptyState icon={HandHeart} title="No available listings" text="Try different filters, or list your own surplus." />
             : <div className="grid gap-4 md:grid-cols-2">{browse.map((l) => (
               <article key={l.id} className="surface flex flex-col p-5">
+                <ListingPhoto path={l.photo_url} alt={l.title} />
                 <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{l.title}</h3><p className="text-sm text-muted-foreground">{l.donor_name}</p></div><div className="flex shrink-0 gap-1">{l.is_demo && <DemoBadge />}<Chip s={listingEffectiveStatus(l)} /></div></div>
                 <p className="mt-2 line-clamp-2 text-sm">{l.description}</p>
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
@@ -193,15 +194,18 @@ const listingSchema = z.object({
   quantity_total: z.number().positive("Quantity must be greater than 0"), unit: z.enum(UNITS), kg_per_unit: z.number().positive().nullable(),
   pickup_deadline: z.string().refine((v) => new Date(v).getTime() > Date.now(), "Pickup deadline must be in the future"),
   location: z.string().trim().min(2, "Add a pickup area").max(160), storage_conditions: z.string().max(200), allergens: z.string().max(200),
-  pickup_instructions: z.string().max(300), contact_pref: z.string().max(80), donor_name: z.string().trim().min(1).max(80), prepared_at: z.string().nullable(), photo_url: z.string().url().nullable(),
+  pickup_instructions: z.string().max(300), contact_pref: z.string().max(80), donor_name: z.string().trim().min(1).max(80), prepared_at: z.string().nullable(), photo_url: z.string().max(300).nullable(),
 });
 
 function CreateListing({ open, onOpenChange, itemId }: { open: boolean; onOpenChange: (o: boolean) => void; itemId?: string }) {
   const items = useItems(); const profile = useProfile(); const qc = useQueryClient();
   const item = (items.data ?? []).find((i) => i.id === itemId);
   const [f, setF] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [chk, setChk] = useState({ withinDate: false, stored: false, packed: false, allergens: false, cookedWindow: false });
   useEffect(() => {
     if (!open) return;
+    setPhoto(null); setChk({ withinDate: false, stored: false, packed: false, allergens: false, cookedWindow: false });
     const dl = new Date(Date.now() + 24 * 36e5); dl.setMinutes(0);
     setF({ title: item?.name ?? "", description: item?.notes ?? "", category: item?.category ?? "vegetables", quantity_total: item ? String(item.quantity) : "", unit: item?.unit ?? "kg", kg_per_unit: item?.kg_per_unit ? String(item.kg_per_unit) : "",
       pickup_deadline: new Date(dl.getTime() - dl.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), location: "", storage_conditions: item ? (item.storage === "fridge" ? "Refrigerated" : item.storage) : "", allergens: "", pickup_instructions: "", contact_pref: "In-app", donor_name: profile.data?.display_name ?? "", prepared_at: "", photo_url: "" });
@@ -213,12 +217,23 @@ function CreateListing({ open, onOpenChange, itemId }: { open: boolean; onOpenCh
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (blocked) return toast.error("Items past or at their expiry date can't be donated.");
+    const isCooked = f.category === "cooked";
+    if (!chk.withinDate || !chk.stored || !chk.packed || !chk.allergens || (isCooked && !chk.cookedWindow)) return toast.error("Complete every food-safety check before listing.");
+    if (isCooked && f.prepared_at && Date.now() - new Date(f.prepared_at).getTime() > 4 * 36e5 && !/refrig|fridge|chill/i.test(f.storage_conditions ?? "")) return toast.error("Cooked food kept unrefrigerated for over 4 hours can't be listed.");
+    if (isCooked && !f.prepared_at) return toast.error("Add when the cooked food was prepared.");
     const p = listingSchema.safeParse({ ...f, quantity_total: Number(f.quantity_total), kg_per_unit: f.kg_per_unit ? Number(f.kg_per_unit) : null, prepared_at: f.prepared_at || null, photo_url: f.photo_url || null });
     if (!p.success) return toast.error(p.error.issues[0].message);
     if (item && (p.data.unit !== item.unit || p.data.quantity_total > Number(item.quantity))) return toast.error(`You can list up to ${fmtQty(item.quantity, item.unit)} of this item`);
     setBusy(true);
     try {
-      const { error } = await supabase.from("rescue_listings").insert({ ...p.data, quantity_available: p.data.quantity_total, pickup_deadline: new Date(p.data.pickup_deadline).toISOString(), prepared_at: p.data.prepared_at ? new Date(p.data.prepared_at).toISOString() : null, donor_id: await uid(), food_item_id: item?.id ?? null });
+      let photo_url = p.data.photo_url;
+      if (photo) {
+        const path = `${await uid()}/${crypto.randomUUID()}.${photo.type.split("/")[1]}`;
+        const up = await supabase.storage.from("listing-photos").upload(path, photo, { contentType: photo.type });
+        if (up.error) throw up.error;
+        photo_url = `storage:${path}`;
+      }
+      const { error } = await supabase.from("rescue_listings").insert({ ...p.data, photo_url, quantity_available: p.data.quantity_total, pickup_deadline: new Date(p.data.pickup_deadline).toISOString(), prepared_at: p.data.prepared_at ? new Date(p.data.prepared_at).toISOString() : null, donor_id: await uid(), food_item_id: item?.id ?? null });
       if (error) throw error;
       toast.success("Listing published"); qc.invalidateQueries(); onOpenChange(false);
     } catch (err) { toast.error((err as Error).message); } finally { setBusy(false); }
@@ -244,10 +259,29 @@ function CreateListing({ open, onOpenChange, itemId }: { open: boolean; onOpenCh
           <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="lpi">Pickup instructions</Label><Input id="lpi" value={f.pickup_instructions ?? ""} onChange={set("pickup_instructions")} /></div>
           <div className="space-y-1.5"><Label htmlFor="ldn">Donor name</Label><Input id="ldn" value={f.donor_name ?? ""} onChange={set("donor_name")} required /></div>
           <div className="space-y-1.5"><Label htmlFor="lcp">Contact preference</Label><Input id="lcp" value={f.contact_pref ?? ""} onChange={set("contact_pref")} /></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="lph">Photo URL (optional)</Label><Input id="lph" type="url" value={f.photo_url ?? ""} onChange={set("photo_url")} /></div>
+          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="lph">Photo (optional, PNG/JPEG/WebP, max 4 MB)</Label><Input id="lph" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            if (file && !["image/png", "image/jpeg", "image/webp"].includes(file.type)) { toast.error("Only PNG, JPEG or WebP images"); e.target.value = ""; return; }
+            if (file && file.size > 4 * 1024 * 1024) { toast.error("Photo must be under 4 MB"); e.target.value = ""; return; }
+            setPhoto(file); }} /></div>
+          <fieldset className="space-y-2 rounded-lg border p-3 sm:col-span-2"><legend className="px-1 text-sm font-semibold">Food-safety checklist (required)</legend>
+            {([["withinDate", "The food is within its use-by date"], ["stored", "It has been stored correctly (cold food kept below 5°C)"], ["packed", "It is sealed or hygienically packed"], ["allergens", "I've listed allergens / ingredients accurately"], ...(f.category === "cooked" ? [["cookedWindow", "Cooked food was prepared within the last 24 hours and chilled within 1 hour (or kept hot)"]] : [])] as [keyof typeof chk, string][]).map(([k, label]) => (
+              <label key={k} className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={chk[k]} onChange={(e) => setChk((c) => ({ ...c, [k]: e.target.checked }))} />{label}</label>))}
+          </fieldset>
           <DialogFooter className="sm:col-span-2"><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={busy || !!blocked}>Publish listing</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   );
+}
+
+function ListingPhoto({ path, alt }: { path: string | null; alt: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    if (!path.startsWith("storage:")) { setUrl(path); return; }
+    supabase.storage.from("listing-photos").createSignedUrl(path.slice(8), 3600).then(({ data }) => setUrl(data?.signedUrl ?? null));
+  }, [path]);
+  if (!url) return null;
+  return <img src={url} alt={alt} loading="lazy" className="-mx-5 -mt-5 mb-3 h-36 w-[calc(100%+2.5rem)] rounded-t-xl object-cover" />;
 }

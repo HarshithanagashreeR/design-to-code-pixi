@@ -80,7 +80,7 @@ export function useDeleteItem() {
 export function useOutcome() {
   const inv = useInvalidate();
   return useMutation({
-    mutationFn: async (p: { item: string; qty: number; outcome: "consumed" | "discarded" }) =>
+    mutationFn: async (p: { item: string; qty: number; outcome: "consumed" | "discarded" | "donated" }) =>
       check(await supabase.rpc("record_item_outcome", { _item: p.item, _qty: p.qty, _outcome: p.outcome })),
     onSuccess: inv,
   });
