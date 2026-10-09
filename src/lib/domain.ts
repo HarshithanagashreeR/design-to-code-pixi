@@ -207,3 +207,26 @@ export function containsAllergen(text: string, allergies: string[]): string | nu
   }
   return null;
 }
+
+/* ---------- Photo-detected sub-type + urgency buckets ---------- */
+export const SUB_CATEGORIES = ["leafy_greens", "root_vegetables", "gourds", "other_vegetables", "fruits", "dairy", "grains_pulses", "bakery", "cooked", "other"] as const;
+export const SUB_CATEGORY_LABEL: Record<string, string> = {
+  leafy_greens: "Leafy greens", root_vegetables: "Root vegetables", gourds: "Gourds & fruit-vegetables", other_vegetables: "Other vegetables",
+  fruits: "Fruits", dairy: "Dairy", grains_pulses: "Grains & pulses", bakery: "Bakery", cooked: "Cooked food", other: "Other",
+};
+/** Lower = cook earlier when dates tie: leafy first, soft next, roots last. */
+export const SUB_CATEGORY_PRIORITY: Record<string, number> = { leafy_greens: 0, cooked: 0, dairy: 1, gourds: 2, fruits: 2, other_vegetables: 3, bakery: 3, root_vegetables: 5, grains_pulses: 6, other: 4 };
+export function defaultSubCategory(category: string): string {
+  return ({ vegetables: "other_vegetables", fruits: "fruits", dairy: "dairy", grains: "grains_pulses", bakery: "bakery", cooked: "cooked" } as Record<string, string>)[category] ?? "other";
+}
+export type UrgencyBucket = "discard" | "today" | "soon" | "week" | "nodate";
+export const URGENCY_LABEL: Record<UrgencyBucket, string> = { discard: "Discard", today: "Cook today", soon: "Cook in 2-3 days", week: "Keeps this week", nodate: "No date" };
+export function urgencyBucket(item: Pick<FoodItem, "expiry_date"> & { visual_condition?: string | null }): UrgencyBucket {
+  if (item.visual_condition === "visible_spoilage") return "discard";
+  const d = daysUntil(item.expiry_date);
+  if (d === null) return "nodate";
+  if (d < 0) return "discard";
+  if (d <= 1) return "today";
+  if (d <= 3) return "soon";
+  return "week";
+}

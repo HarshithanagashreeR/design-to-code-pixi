@@ -207,7 +207,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
       for (const r of chosen) {
         const hasDate = Boolean(r.expiry);
         const row: any = await save.mutateAsync({ values: {
-          name: r.name.trim().slice(0, 80), category: r.category, quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
+          name: r.name.trim().slice(0, 80), category: r.category, sub_category: (r as any).sub_category ?? "other", quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
           purchase_date: r.purchase || today(), expiry_date: hasDate ? r.expiry : null,
           expiry_source: hasDate && r.src !== "none" ? r.src : "manual",
           scan_confidence: Math.round(r.confidence * 100) / 100, label_raw_text: r.printed_date.raw_text || null,
@@ -299,6 +299,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
                   <input type="checkbox" aria-label={`Add ${r.name}`} checked={r.keep} disabled={spoiled(r)} onChange={(e) => upd(i, { keep: e.target.checked })} />
                   <Input aria-label="Name" value={r.name} maxLength={80} onChange={(e) => upd(i, { name: e.target.value })} className="h-8" />
                   <select aria-label="Category" className={sel} value={r.category} onChange={(e) => upd(i, { category: e.target.value })}>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  <select aria-label="Type" className={sel} value={(r as any).sub_category ?? "other"} onChange={(e) => upd(i, { sub_category: e.target.value } as any)}>{Object.entries(SUB_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                   <Input aria-label="Quantity" type="number" min="0" step="any" className="h-8" value={r.quantity} onChange={(e) => upd(i, { quantity: Number(e.target.value) })} />
                   <select aria-label="Unit" className={sel} value={r.unit} onChange={(e) => upd(i, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
                   <select aria-label="Storage" className={sel} value={r.storage} onChange={(e) => upd(i, { storage: e.target.value })}>{STORAGE.map((u) => <option key={u}>{u}</option>)}</select>
