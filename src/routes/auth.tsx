@@ -1,22 +1,22 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Eye, EyeOff, Loader2, Moon, Sun, ScanLine, ChefHat, Clock, Leaf } from "lucide-react";
+import { Eye, EyeOff, Loader2, Moon, Sun, ChefHat, Clock, Leaf, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
-import heroImg from "@/assets/auth-bowl.jpg";
+import heroImg from "@/assets/auth-produce.jpg";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — FoodLoop AI" },
-      { name: "description", content: "Sign in to FoodLoop AI — your AI-powered kitchen assistant for scanning food, tracking freshness and reducing waste." },
-      { property: "og:title", content: "Sign in — FoodLoop AI" },
-      { property: "og:description", content: "Better Food. Better Choices. A Greener Future." },
+      { title: "Sign in — WasteWise AI" },
+      { name: "description", content: "Sign in to WasteWise AI — your AI-powered kitchen assistant for scanning food, tracking freshness and reducing waste." },
+      { property: "og:title", content: "Sign in — WasteWise AI" },
+      { property: "og:description", content: "A better future starts on your plate." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -46,29 +46,48 @@ export function ThemeToggle() {
   );
 }
 
-const FEATURES = [{ icon: ScanLine, t: "Scan Food" }, { icon: ChefHat, t: "Discover Recipes" }, { icon: Clock, t: "Track Freshness" }, { icon: Leaf, t: "Reduce Waste" }];
+const FEATURES = [
+  { icon: Clock, t: "Smart Food Insights", d: "Understand what to use first." },
+  { icon: ChefHat, t: "AI-Powered Recipes", d: "Cook with what you already have." },
+  { icon: Leaf, t: "Food Rescue", d: "Give surplus food another purpose." },
+];
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="auth-root grid min-h-screen bg-background text-foreground lg:grid-cols-[55fr_45fr]">
-      <div className="relative h-56 overflow-hidden lg:h-auto">
-        <img src={heroImg} alt="A healthy bowl of greens, avocado, chickpeas and quinoa" className="absolute inset-0 h-full w-full object-cover motion-safe:animate-[fade-in_0.9s_ease-out]" width={1280} height={1600} />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#061B13] via-[#061B13]/55 to-[#061B13]/20" />
-        <div className="absolute inset-x-0 bottom-0 hidden p-12 text-[#F7F7EF] lg:block">
-          <h2 className="font-display text-5xl leading-[1.08]">Better Food.<br />Better Choices.<br /><span className="text-[#B7F28B]">A Greener Future.</span></h2>
-          <p className="mt-5 max-w-md text-base text-[#B6C9BA]">Make every ingredient count. Discover recipes, manage your kitchen, and reduce food waste with AI.</p>
-          <ul className="mt-8 grid max-w-xl grid-cols-4 gap-3">
-            {FEATURES.map(({ icon: I, t }) => <li key={t} className="rounded-xl border border-[#F7F7EF]/15 bg-[#061B13]/40 px-3 py-3 text-sm backdrop-blur"><I className="mb-2 h-4 w-4 text-[#B7F28B]" strokeWidth={1.5} />{t}</li>)}
-          </ul>
-        </div>
-      </div>
-      <div className="relative flex flex-col px-5 py-6 sm:px-10 lg:py-10">
+    <div className="auth-root grid min-h-screen bg-background text-foreground lg:grid-cols-[46fr_54fr]">
+      <div className="relative order-2 flex min-w-0 flex-col bg-[image:var(--hero-gradient)] px-5 py-6 sm:px-10 lg:order-1 lg:px-14 lg:py-10">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex flex-col"><Logo /><span className="mt-1 pl-10 text-xs text-muted-foreground">Smart food. Less waste.</span></Link>
+          <Link to="/" aria-label="WasteWise AI home"><Logo /></Link>
           <ThemeToggle />
         </div>
         <div className="flex flex-1 items-center justify-center py-8">
-          <div className="w-full max-w-md rounded-2xl border bg-card p-7 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.5)] sm:p-9 fade-up">{children}</div>
+          <div className="w-full max-w-[440px] fade-up">
+            <h1 className="font-display text-4xl leading-[1.1] sm:text-[2.75rem]">A better future starts on your plate.</h1>
+            <p className="mt-3 text-muted-foreground">Turn everyday ingredients into meaningful environmental impact.</p>
+            <div className="mt-7 rounded-3xl border bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8">{children}</div>
+            <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />Your kitchen data stays private to your account.</p>
+          </div>
+        </div>
+      </div>
+      <div className="relative order-1 h-48 overflow-hidden lg:order-2 lg:h-auto">
+        <img src={heroImg} alt="Overhead view of fresh greens, tomatoes, carrots, lemons, grains and pulses on a wooden table" className="absolute inset-0 h-full w-full object-cover" width={1280} height={1600} />
+        <div className="absolute inset-0 bg-gradient-to-br from-forest/70 via-forest/60 to-forest/95" />
+        <div className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-lime/25 blur-3xl" />
+        <Leaf aria-hidden className="float-slow pointer-events-none absolute right-10 top-10 hidden h-16 w-16 text-lime/50 lg:block" strokeWidth={1} />
+        <div className="absolute inset-0 hidden flex-col justify-end p-12 text-primary-foreground lg:flex xl:p-16">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime">Intelligence for a greener planet</p>
+          <h2 className="mt-4 max-w-xl font-display text-6xl leading-[1.04]">Waste less. Live greener. <span className="italic text-lime">Change more.</span></h2>
+          <p className="mt-5 max-w-md text-primary-foreground/80">Every surplus ingredient is an opportunity — to cook something good, to share with someone nearby, or simply to waste less.</p>
+          <ul className="mt-10 grid max-w-2xl grid-cols-3 gap-3">
+            {FEATURES.map(({ icon: I, t, d }) => (
+              <li key={t} className="rounded-2xl border border-primary-foreground/15 bg-forest/50 p-4 backdrop-blur-md">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/90 text-forest"><I className="h-4 w-4" /></span>
+                <p className="mt-3 text-sm font-semibold">{t}</p>
+                <p className="mt-1 text-xs text-primary-foreground/70">{d}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 flex items-center gap-2 text-sm text-primary-foreground/70"><span className="h-1.5 w-1.5 rounded-full bg-lime" />Every ingredient has potential.</p>
         </div>
       </div>
     </div>
@@ -153,18 +172,18 @@ function AuthPage() {
         {mode === "signup" && <Field id="confirm" label="Confirm password" error={confirmErr}>
           <Input id="confirm" type={show ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} onBlur={() => setTouched((t) => ({ ...t, confirm: true }))} autoComplete="new-password" aria-invalid={!!confirmErr} className="h-11" />
         </Field>}
-        <Button className="h-11 w-full text-base font-semibold transition active:scale-[0.98]" disabled={busy}>
+        <Button className="h-12 w-full rounded-xl text-base font-semibold transition hover:shadow-[0_0_0_3px_var(--lime)] active:scale-[0.98]" disabled={busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}{mode === "signin" ? "Log In" : mode === "signup" ? "Create account" : "Send reset link"}
         </Button>
       </form>
       {mode !== "forgot" && <>
         <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or continue with<span className="h-px flex-1 bg-border" /></div>
-        <Button variant="outline" className="h-11 w-full bg-transparent transition active:scale-[0.98]" onClick={google} type="button">
+        <Button variant="outline" className="h-12 w-full rounded-xl bg-card transition active:scale-[0.98]" onClick={google} type="button">
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" /></svg>Google
         </Button>
       </>}
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {mode === "signin" ? "New to FoodLoop AI?" : mode === "signup" ? "Already have an account?" : "Remembered it?"}{" "}
+        {mode === "signin" ? "New to WasteWise AI?" : mode === "signup" ? "Already have an account?" : "Remembered it?"}{" "}
         <button className="font-semibold text-primary hover:underline" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setTouched({}); }}>{mode === "signin" ? "Create an account" : "Log in"}</button>
       </p>
     </AuthLayout>
