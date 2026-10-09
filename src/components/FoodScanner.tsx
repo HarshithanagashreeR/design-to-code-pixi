@@ -272,6 +272,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
           <div className="relative overflow-hidden rounded-xl bg-foreground/90">
             {cam !== "denied" && <video ref={video} playsInline muted className="aspect-[3/4] max-h-[60vh] w-full object-cover sm:aspect-video" />}
             {rescan !== null && cam === "on" && <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className="rounded-lg border-2 border-card" style={{ width: `${100 / zoom}%`, height: `${100 / zoom}%` }} /></div>}
+            {rescan === null && cam === "on" && <div aria-hidden className="pointer-events-none absolute inset-[10%] rounded-2xl border-2 border-dashed border-card/80"><span className="absolute -top-px left-1/2 -translate-x-1/2 -translate-y-full rounded-full bg-foreground/70 px-3 py-1 text-xs text-card">Fit your food inside the frame</span></div>}
             {cam === "starting" && <p className="absolute inset-0 grid place-items-center text-sm text-card">Starting camera…</p>}
             {cam === "denied" && <div className="grid aspect-video place-items-center p-6 text-center text-sm text-card"><p>Camera unavailable or permission denied. Upload photos instead.</p></div>}
           </div>
