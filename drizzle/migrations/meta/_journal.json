@@ -36,6 +36,13 @@
       "when": 1791523346977,
       "tag": "0004_listing_photos_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791525741027,
+      "tag": "0005_judge_mode_seed",
+      "breakpoints": true
     }
   ]
 }
