@@ -67,7 +67,7 @@ export function RecipeCard({ r, onSave, onCook, onRemove, videos }: { r: Generat
   );
 }
 
-export function CookDialog({ recipe, onClose }: { recipe: GeneratedRecipe | null; onClose: () => void }) {
+export function CookDialog({ recipe, onClose, onDone }: { recipe: GeneratedRecipe | null; onClose: () => void; onDone?: () => void | Promise<void> }) {
   const items = useItems(); const qc = useQueryClient();
   const linked = useMemo(() => (recipe?.ingredients ?? []).filter((i) => i.inventory_item_id).map((i) => ({ ing: i, item: (items.data ?? []).find((x) => x.id === i.inventory_item_id && x.status === "active") })).filter((x) => x.item), [recipe, items.data]);
   const [amt, setAmt] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
@@ -80,7 +80,7 @@ export function CookDialog({ recipe, onClose }: { recipe: GeneratedRecipe | null
       let n = 0;
       if (lines.length) { const { data, error } = await supabase.rpc("cook_recipe", { _title: recipe!.title, _lines: lines as never }); if (error) throw error; n = Number(data); }
       await qc.invalidateQueries();
-      toast.success(n ? `Updated ${n} inventory item(s)` : "Nothing to update"); onClose();
+      await onDone?.(); toast.success(n ? `Updated ${n} inventory item(s)` : "Nothing to update"); onClose();
     } catch (e) { toast.error((e as Error).message); await qc.invalidateQueries(); } finally { setBusy(false); }
   }
   return (
