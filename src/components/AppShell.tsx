@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, Refrigerator, Sparkles, ChefHat, HandHeart, MessageCircle, BarChart3, Settings, LogOut, Menu, X, CalendarDays } from "lucide-react";
+import { LayoutDashboard, Refrigerator, ChefHat, HandHeart, MessageCircle, Settings, LogOut, Menu, X, CalendarDays } from "lucide-react";
 import { ScanFoodButton } from "./FoodScanner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./Logo";
