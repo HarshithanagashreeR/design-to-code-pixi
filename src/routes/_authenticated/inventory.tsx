@@ -13,6 +13,7 @@ import { RiskBadge, ScoreBar } from "@/components/RiskBadge";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useItems, usePrefs, useDeleteItem, useSaveItem } from "@/lib/api";
+import { urgencyBucket, URGENCY_LABEL, SUB_CATEGORIES, SUB_CATEGORY_LABEL } from "@/lib/domain";
 import { assessRisk, prefsWeights, CATEGORIES, CATEGORY_LABEL, STORAGE, fmtQty, type FoodItem, type RiskStatus } from "@/lib/domain";
 import { ScanFoodButton } from "@/components/FoodScanner";
 
@@ -21,12 +22,13 @@ export const Route = createFileRoute("/_authenticated/inventory")({
   component: Inventory,
 });
 
+const GROUP_TONE: Record<string, string> = { Discard: "border-l-destructive text-destructive", "Cook today": "border-l-warning", "Cook in 2-3 days": "border-l-chart-3", "Keeps this week": "border-l-primary", "No date": "border-l-muted-foreground" };
 const sel = "h-9 rounded-md border border-input bg-card px-2 text-sm";
 
 function Inventory() {
   const items = useItems(); const prefs = usePrefs(); const del = useDeleteItem();
   const [q, setQ] = useState(""); const [cat, setCat] = useState("all"); const [store, setStore] = useState("all"); const [risk, setRisk] = useState("all");
-  const [sort, setSort] = useState("risk"); const [group, setGroup] = useState("none"); const [showDone, setShowDone] = useState(false);
+  const [sort, setSort] = useState("risk"); const [group, setGroup] = useState("urgency"); const [showDone, setShowDone] = useState(false);
   const [edit, setEdit] = useState<FoodItem | null>(null); const [formOpen, setFormOpen] = useState(false);
   const [outcome, setOutcome] = useState<{ item: FoodItem; kind: "consumed" | "discarded" | "donated" } | null>(null);
   const [toDelete, setToDelete] = useState<FoodItem | null>(null); const [scanOpen, setScanOpen] = useState(false);
@@ -43,8 +45,10 @@ function Inventory() {
   const groups = useMemo(() => {
     if (group === "none") return [["All items", rows] as const];
     const m = new Map<string, typeof rows>();
-    rows.forEach((r) => { const k = group === "category" ? CATEGORY_LABEL[r.item.category] : r.item.storage; m.set(k, [...(m.get(k) ?? []), r]); });
-    return Array.from(m.entries());
+    if (group === "urgency") (["discard", "today", "soon", "week", "nodate"] as const).forEach((k) => m.set(URGENCY_LABEL[k], []));
+    if (group === "type") SUB_CATEGORIES.forEach((k) => m.set(SUB_CATEGORY_LABEL[k], []));
+    rows.forEach((r) => { const k = group === "category" ? CATEGORY_LABEL[r.item.category] : group === "type" ? SUB_CATEGORY_LABEL[r.item.sub_category] ?? "Other" : group === "urgency" ? URGENCY_LABEL[urgencyBucket(r.item)] : r.item.storage; m.set(k, [...(m.get(k) ?? []), r]); });
+    return Array.from(m.entries()).filter(([, l]) => l.length > 0);
   }, [rows, group]);
 
   return (
@@ -58,7 +62,7 @@ function Inventory() {
         <select aria-label="Storage" className={sel} value={store} onChange={(e) => setStore(e.target.value)}><option value="all">All storage</option>{STORAGE.map((c) => <option key={c} value={c}>{c}</option>)}</select>
         <select aria-label="Risk level" className={sel} value={risk} onChange={(e) => setRisk(e.target.value)}><option value="all">All risk levels</option>{(["Expired", "Urgent", "Use Soon", "Fresh", "Unknown"] as RiskStatus[]).map((c) => <option key={c}>{c}</option>)}</select>
         <select aria-label="Sort" className={sel} value={sort} onChange={(e) => setSort(e.target.value)}><option value="risk">Sort: risk</option><option value="expiry">Sort: expiry</option><option value="name">Sort: name</option></select>
-        <select aria-label="Group" className={sel} value={group} onChange={(e) => setGroup(e.target.value)}><option value="none">No grouping</option><option value="category">Group: category</option><option value="storage">Group: storage</option></select>
+        <select aria-label="Group" className={sel} value={group} onChange={(e) => setGroup(e.target.value)}><option value="urgency">Group: urgency</option><option value="type">Group: type</option><option value="none">No grouping</option><option value="category">Group: category</option><option value="storage">Group: storage</option></select>
         <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2 lg:col-span-6"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Show consumed, donated & discarded items</label>
       </div>
 
@@ -67,7 +71,7 @@ function Inventory() {
         : rows.length === 0 ? <EmptyState icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Scan a photo of your food to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><button type="button" className="self-center text-xs text-muted-foreground underline" onClick={() => { setEdit(null); setFormOpen(true); }}>Can't detect it? Add by name</button></div>} />
         : groups.map(([g, list]) => (
           <section key={g} className="mb-6">
-            {group !== "none" && <h2 className="mb-2 text-sm font-bold capitalize text-muted-foreground">{g} · {list.length}</h2>}
+            {group !== "none" && <h2 className={`mb-3 flex items-center gap-2 border-l-4 pl-3 text-sm font-bold capitalize ${GROUP_TONE[g] ?? "border-l-sage"}`}>{g}<span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{list.length}</span>{g === "Discard" && <span className="text-xs font-normal normal-case text-destructive">Expired or visibly spoiled — never scheduled</span>}</h2>}
             <ul className="space-y-3">
               {list.map(({ item, risk: r }) => <ItemRow key={item.id} item={item} r={r} onEdit={() => { setEdit(item); setFormOpen(true); }} onOutcome={(k) => setOutcome({ item, kind: k })} onDelete={() => setToDelete(item)} />)}
             </ul>

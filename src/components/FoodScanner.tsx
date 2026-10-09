@@ -74,7 +74,7 @@ function readings(raw: string): [string, string] | null {
 }
 const fmt = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-export function ScanFoodButton({ onManual, variant = "outline" }: { onManual: () => void; variant?: "outline" | "default" }) {
+export function ScanFoodButton({ onManual, variant = "outline" }: { onManual?: () => void; variant?: "outline" | "default" }) {
   const [open, setOpen] = useState(false);
   return <>
     <Button variant={variant} onClick={() => setOpen(true)}><ScanLine />Scan Food</Button>
