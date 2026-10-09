@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StartGuidedDemo } from "@/components/JudgeMode";
 import { ScanFoodButton } from "@/components/FoodScanner";
+import { DEMO_ENABLED } from "@/lib/flags";
+import { EmptyState } from "@/components/AppShell";
+import { ScanLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Plus, AlertTriangle, Clock, Leaf, Wallet, Cloud, Package, ArrowRight, HandHeart } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
@@ -50,8 +53,9 @@ function Dashboard() {
     <div className="fade-up">
       <RolePicker />
       <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<><StartGuidedDemo /><ScanFoodButton onManual={() => setOpen(true)} /><Button onClick={() => setOpen(true)}><Plus />Quick add food</Button></>} />
-      {hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
+      {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
+      {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera, or add one manually. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
       {loading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Stat icon={Package} label="Active inventory" value={`${ranked.length} items`} hint={`${ranked.reduce((s, r) => s + Number(r.item.quantity), 0).toFixed(0)} units across all items`} />
@@ -95,7 +99,7 @@ function Dashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="surface p-5">
           <h2 className="font-semibold">Weekly activity (kg)</h2>
-          <div className="mt-4 h-56"><ResponsiveContainer><BarChart data={weekly}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey="label" fontSize={12} stroke="var(--muted-foreground)" /><YAxis fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Bar dataKey="consumed" name="Used before expiry" stackId="a" fill="var(--chart-1)" radius={[0, 0, 0, 0]} /><Bar dataKey="donated" name="Donated" stackId="a" fill="var(--chart-2)" /><Bar dataKey="discarded" name="Discarded" fill="var(--chart-4)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div className="mt-4 h-56">{impact.total === 0 ? <div className="grid h-full place-items-center rounded-lg border border-dashed text-sm text-muted-foreground">No data yet</div> : <ResponsiveContainer><BarChart data={weekly}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey="label" fontSize={12} stroke="var(--muted-foreground)" /><YAxis fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Bar dataKey="consumed" name="Used before expiry" stackId="a" fill="var(--chart-1)" radius={[0, 0, 0, 0]} /><Bar dataKey="donated" name="Donated" stackId="a" fill="var(--chart-2)" /><Bar dataKey="discarded" name="Discarded" fill="var(--chart-4)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>}</div>
         </section>
         <section className="surface p-5">
           <h2 className="font-semibold">Recently added</h2>

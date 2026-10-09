@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Download, Leaf, HandHeart, Trash2, Wallet, Cloud, Info, Utensils, Share2 } from "lucide-react";
 import { Tooltip as Tip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useAppConfig } from "@/components/HowWeScore";
+import { DEMO_ENABLED } from "@/lib/flags";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ function Impact() {
   const defaultFactor = Number(cfg.data?.["emission_factor_kg_co2e_per_kg"] ?? 2.5);
   const factor = Number(prefs.data?.emission_factor ?? defaultFactor);
   const c = useMemo(() => (cons.data ?? []).filter((x) => !excludeDemo || !x.is_demo), [cons.data, excludeDemo]);
+  const hasData = (cons.data ?? []).length + (dons.data ?? []).length > 0;
   const d = useMemo(() => (dons.data ?? []).filter((x) => !excludeDemo || !x.is_demo), [dons.data, excludeDemo]);
   const im = useMemo(() => computeImpact(c, d, user.data?.id, factor), [c, d, user.data, factor]);
   const series = useMemo(() => range === "weekly" ? weeklySeries(c, d, user.data?.id, 8).map((w) => ({ label: w.label, saved: +(w.consumed + w.donated).toFixed(2), discarded: w.discarded })) : monthlySeries(c, d, user.data?.id), [range, c, d, user.data]);
@@ -70,7 +72,7 @@ function Impact() {
   return (
     <div className="fade-up">
       <PageHeader title="Impact Analytics" subtitle="Every number below comes from your recorded consumption and completed donation events." actions={<><Button variant="outline" onClick={() => shareCard(im, factor)}><Share2 />My Impact image</Button><Button variant="outline" onClick={exportCsv}><Download />Download CSV</Button></>} />
-      <label className="mb-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={excludeDemo} onChange={(e) => setExcludeDemo(e.target.checked)} />Exclude demo data ({im.demoShare} of {im.total} saved events are demo)</label>
+      {DEMO_ENABLED && im.demoShare > 0 && <label className="mb-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={excludeDemo} onChange={(e) => setExcludeDemo(e.target.checked)} />Exclude demo data ({im.demoShare} of {im.total} saved events are demo)</label>}
 
       <section className="mb-6 rounded-2xl bg-forest p-6 text-primary-foreground sm:p-8">
         <p className="text-xs font-bold uppercase tracking-wider text-sage">Impact summary</p>
@@ -86,11 +88,11 @@ function Impact() {
         <section className="surface p-5">
           <div className="flex items-center justify-between"><h2 className="font-semibold">Trend (kg)</h2>
             <div className="flex gap-1">{(["weekly", "monthly"] as const).map((r) => <Button key={r} size="sm" variant={range === r ? "secondary" : "ghost"} onClick={() => setRange(r)} className="capitalize">{r}</Button>)}</div></div>
-          <div className="mt-4 h-64"><ResponsiveContainer><BarChart data={series}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey="label" fontSize={12} stroke="var(--muted-foreground)" /><YAxis fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Legend /><Bar dataKey="saved" name="Saved" fill="var(--chart-1)" radius={[4, 4, 0, 0]} /><Bar dataKey="discarded" name="Discarded" fill="var(--chart-4)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div className="mt-4 h-64">{!hasData ? <NoData /> : <ResponsiveContainer><BarChart data={series}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey="label" fontSize={12} stroke="var(--muted-foreground)" /><YAxis fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Legend /><Bar dataKey="saved" name="Saved" fill="var(--chart-1)" radius={[4, 4, 0, 0]} /><Bar dataKey="discarded" name="Discarded" fill="var(--chart-4)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>}</div>
         </section>
         <section className="surface p-5">
           <h2 className="font-semibold">By category (kg)</h2>
-          <div className="mt-4 h-64"><ResponsiveContainer><BarChart data={byCat} layout="vertical"><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} /><XAxis type="number" fontSize={12} stroke="var(--muted-foreground)" /><YAxis type="category" dataKey="cat" width={90} fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Legend /><Bar dataKey="consumed" name="Used" stackId="a" fill="var(--chart-1)" /><Bar dataKey="donated" name="Donated" stackId="a" fill="var(--chart-2)" /><Bar dataKey="discarded" name="Discarded" stackId="a" fill="var(--chart-4)" /></BarChart></ResponsiveContainer></div>
+          <div className="mt-4 h-64">{!hasData ? <NoData /> : <ResponsiveContainer><BarChart data={byCat} layout="vertical"><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} /><XAxis type="number" fontSize={12} stroke="var(--muted-foreground)" /><YAxis type="category" dataKey="cat" width={90} fontSize={12} stroke="var(--muted-foreground)" /><Tooltip /><Legend /><Bar dataKey="consumed" name="Used" stackId="a" fill="var(--chart-1)" /><Bar dataKey="donated" name="Donated" stackId="a" fill="var(--chart-2)" /><Bar dataKey="discarded" name="Discarded" stackId="a" fill="var(--chart-4)" /></BarChart></ResponsiveContainer>}</div>
         </section>
       </div>
 
@@ -128,4 +130,8 @@ function shareCard(im: ReturnType<typeof computeImpact>, factor: number) {
   x.font = "44px Inter, sans-serif"; rows.forEach((r, i) => x.fillText(r, 80, 600 + i * 80));
   x.font = "26px Inter, sans-serif"; x.globalAlpha = 0.75; x.fillText(`*Illustrative estimate: kg saved × ${factor} kg CO₂e/kg. Save Food. Reduce Waste. Multiply Impact.`, 80, 1010);
   const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "my-wastewise-impact.png"; a.click();
+}
+
+function NoData() {
+  return <div className="grid h-full place-items-center rounded-lg border border-dashed text-center text-sm text-muted-foreground"><p>No data yet<span className="block text-xs">Record using, sharing or discarding food to see trends.</span></p></div>;
 }

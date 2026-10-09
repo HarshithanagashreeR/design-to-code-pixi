@@ -13,3 +13,5 @@
 - [x] Final: scan confirmation table + shelf-life hints, Judge Mode, README
 - [x] Full audit: routes, CRUD, risk, recipes allergies, cook, claims, impact, CSV, no-key fallback, RLS, mobile, console, security scan
 - [x] Scan to Add: camera, multi-photo, label dates, confirmation, expiry_source
+- [ ] Scan → 'What can I make?' ideas + real YouTube videos (needs YOUTUBE_API_KEY)
+- [x] Real-data mode: delete demo rows, stop signup seeding, VITE_ENABLE_DEMO flag, empty states, verify zeros + isolation

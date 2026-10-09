@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { Camera, ImagePlus, Loader2, ScanLine, X, RefreshCw, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { scanFoodImage, type ScanItem } from "@/lib/ai.functions";
+import { scanFoodImage, generateRecipes, type ScanItem, type GeneratedRecipe } from "@/lib/ai.functions";
+import { RecipeCard, CookDialog } from "@/components/RecipeCards";
+import { supabase, uid } from "@/lib/api";
 import { useSaveItem } from "@/lib/api";
 import { CATEGORY_LABEL, STORAGE } from "@/lib/domain";
 
@@ -133,6 +135,22 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
       setRescan(null);
     } finally { setBusy(false); }
   }
+  const [done, setDone] = useState<{ id: string; name: string; quantity: number; unit: string }[] | null>(null);
+  const gen = useServerFn(generateRecipes);
+  const [ideas, setIdeas] = useState<{ source: string; recipes: GeneratedRecipe[]; excluded: string[] } | null>(null);
+  const [ideaBusy, setIdeaBusy] = useState(false); const [cook, setCook] = useState<GeneratedRecipe | null>(null);
+  async function getIdeas() {
+    setIdeaBusy(true);
+    try {
+      const r = await gen({ data: { itemIds: done!.map((d) => d.id), cuisine: "Indian", diet: "", allergies: [], minutes: 45, servings: 2 } });
+      setIdeas({ source: r.source, recipes: r.recipes, excluded: r.excludedExpired });
+      if (r.source !== "ai") toast.message("AI unavailable — showing curated recipes");
+    } catch (e) { toast.error((e as Error).message); } finally { setIdeaBusy(false); }
+  }
+  async function saveRecipe(r: GeneratedRecipe) {
+    const { error } = await supabase.from("saved_recipes").insert({ user_id: await uid(), title: r.title, data: r as never, source: ideas?.source === "ai" ? "ai" : "curated" });
+    error ? toast.error(error.message) : toast.success("Recipe saved");
+  }
   const upd = (i: number, p: Partial<Row>) => setRows((rs) => rs!.map((r, j) => (j === i ? { ...r, ...p } : r)));
 
   async function addAll() {
@@ -144,17 +162,19 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
       if (r.expiry && !/^\d{4}-\d{2}-\d{2}$/.test(r.expiry)) return toast.error(`Invalid date for "${r.name}"`);
     }
     try {
+      const saved: { id: string; name: string; quantity: number; unit: string }[] = [];
       for (const r of chosen) {
         const hasDate = Boolean(r.expiry);
-        await save.mutateAsync({ values: {
+        const row: any = await save.mutateAsync({ values: {
           name: r.name.trim().slice(0, 80), category: r.category, quantity: r.quantity, unit: r.unit, storage: r.storage, initial_quantity: r.quantity,
           purchase_date: today(), expiry_date: hasDate ? r.expiry : null,
           expiry_source: hasDate && r.src !== "none" ? r.src : "manual",
           scan_confidence: Math.round(r.confidence * 100) / 100, label_raw_text: r.printed_date.raw_text || null,
           notes: hasDate ? null : "Added by scan — no date confirmed",
         } as any });
+        saved.push({ id: row.id, name: row.name, quantity: Number(row.quantity), unit: row.unit });
       }
-      toast.success(`${chosen.length} item(s) added to inventory`); onClose();
+      toast.success(`${chosen.length} item(s) added to inventory`); setDone(saved);
     } catch (e) { toast.error((e as Error).message); }
   }
 
@@ -163,15 +183,32 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
     <div role="dialog" aria-modal="true" aria-label="Scan food" className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-2">
-          <h2 className="font-semibold">{rescan !== null ? `Re-scan label: ${rows![rescan].name}` : rows ? "Confirm items" : "Scan Food"}</h2>
-          {rows && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">Live AI</span>}
+          <h2 className="font-semibold">{done ? "What can I make?" : rescan !== null ? `Re-scan label: ${rows![rescan].name}` : rows ? "Confirm items" : "Scan Food"}</h2>
+          {rows && !done && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">Live AI</span>}
           {err && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">Manual entry</span>}
         </div>
         <Button size="icon" variant="ghost" aria-label="Close scanner" onClick={rescan !== null ? () => setRescan(null) : onClose}><X /></Button>
       </header>
 
       <div className="mx-auto w-full max-w-5xl flex-1 p-4">
-        {showCamera && <div className="space-y-3">
+        {done && <div className="space-y-4">
+          <div className="surface flex flex-wrap items-center gap-4 p-4">
+            {shots[0] && <img src={shots[0]} alt="Your scan" className="h-24 w-24 rounded-lg object-cover" />}
+            <div className="min-w-0 flex-1"><p className="font-semibold">Added to your inventory</p>
+              <ul className="mt-1 text-sm text-muted-foreground">{done.map((d) => <li key={d.id}>{d.name} · {d.quantity} {d.unit}</li>)}</ul></div>
+            {!ideas && <Button onClick={getIdeas} disabled={ideaBusy}>{ideaBusy ? <Loader2 className="animate-spin" /> : <ScanLine />}Get food ideas</Button>}
+          </div>
+          <p className="flex gap-2 rounded-lg bg-warning-soft p-3 text-xs text-warning-foreground"><AlertTriangle className="h-4 w-4 shrink-0" />Use only items that are within their dates and have been stored properly. Ideas based on expiry dates are not a spoilage check.</p>
+          {ideas && <>
+            <p className="text-sm"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ideas.source === "ai" ? "bg-secondary text-primary" : "bg-muted"}`}>{ideas.source === "ai" ? "Live AI" : "Offline fallback"}</span>
+              {ideas.excluded.length > 0 && <span className="ml-2 text-xs text-muted-foreground">Left out (expired or allergen): {ideas.excluded.join(", ")}</span>}</p>
+            {ideas.recipes.length === 0 ? <p className="text-sm text-muted-foreground">No safe ideas for these items yet. Try the Recipe Assistant with more of your inventory.</p>
+              : ideas.recipes.map((r, i) => <RecipeCard key={i} r={r} videos onSave={() => saveRecipe(r)} onCook={() => setCook(r)} />)}
+          </>}
+          <div className="flex justify-end"><Button variant="ghost" onClick={onClose}>Done</Button></div>
+          <CookDialog recipe={cook} onClose={() => setCook(null)} />
+        </div>}
+        {!done && showCamera && <div className="space-y-3">
           {rows === null && <div className="flex gap-2">{(["photo", "receipt"] as const).map((k) => <Button key={k} size="sm" variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)}>{k === "photo" ? "Food / label photo" : "Receipt"}</Button>)}</div>}
           <div className="relative overflow-hidden rounded-xl bg-foreground/90">
             {cam !== "denied" && <video ref={video} playsInline muted className="aspect-[3/4] max-h-[60vh] w-full object-cover sm:aspect-video" />}
@@ -195,7 +232,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
           {rescan !== null && busy && <p className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Reading label…</p>}
         </div>}
 
-        {rows && rescan === null && <div className="space-y-3">
+        {!done && rows && rescan === null && <div className="space-y-3">
           <p className="text-sm text-muted-foreground">Check each item. Nothing is saved until you press <b>Add to inventory</b>. Dates are only filled in when read from a label. Appearance is never used to judge freshness or safety.</p>
           {rows.map((r, i) => {
             const low = lowConf(r); const amb = r.printed_date.ambiguous ? readings(r.printed_date.raw_text) : null;

@@ -86,7 +86,7 @@ export const generateRecipes = createServerFn({ method: "POST" })
       if (ctx.length === 0) throw new AiUnavailableError("No usable inventory selected");
       const out = await callAi({
         
-        instructions: `You create home recipes that prioritise ingredients marked Urgent or Use Soon. Use ONLY inventory items provided plus common pantry staples (salt, oil, spices, water). Strictly exclude these allergens and anything containing them: ${allergies.join(", ") || "none"}. Diet: ${data.diet || "none"}. Max ${data.minutes} minutes, ${data.servings} servings, cuisine: ${data.cuisine}. For inventory ingredients set inventory_item_id to the given id and use_amount to the amount used in the item's own unit (never more than available); for staples set both null. Include proper food-safety steps (cooking temps, reheating). Return 3 recipes.`,
+        instructions: `You create home recipes that prioritise ingredients marked Urgent or Use Soon. Use ONLY inventory items provided plus common pantry staples (salt, oil, spices, water). Strictly exclude these allergens and anything containing them: ${allergies.join(", ") || "none"}. Diet: ${data.diet || "none"}. Max ${data.minutes} minutes, ${data.servings} servings, cuisine: ${data.cuisine}. For inventory ingredients set inventory_item_id to the given id and use_amount to the amount used in the item's own unit (never more than available); for staples set both null. Include proper food-safety steps (cooking temps, reheating). Return 3 to 5 Indian-friendly recipes.`,
         input: JSON.stringify({ inventory: ctx }),
         schema: { name: "recipes", schema: {
           type: "object", additionalProperties: false, required: ["recipes"],
@@ -116,7 +116,7 @@ export const generateRecipes = createServerFn({ method: "POST" })
         const hits = (r.key_ingredients as string[]).filter((k) => names.some((n) => n.includes(k) || k.includes(n.split(" ").pop() ?? "")));
         return { r, hits };
       }).filter((x: any) => x.hits.length > 0 && !containsAllergen([...(x.r.allergens as string[]), ...(x.r.ingredients as any[]).map((i) => i.name)].join(" "), allergies) && x.r.minutes <= Math.max(data.minutes, 15))
-        .sort((a: any, b: any) => b.hits.length - a.hits.length).slice(0, 3);
+        .sort((a: any, b: any) => b.hits.length - a.hits.length).slice(0, 5);
       const recipes: GeneratedRecipe[] = scored.map(({ r, hits }: any) => ({
         title: r.title, description: r.description, minutes: r.minutes, servings: r.servings,
         ingredients: (r.ingredients as { name: string; quantity: string }[]).map((i) => {
