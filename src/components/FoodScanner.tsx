@@ -10,7 +10,7 @@ import { RecipeCard, CookDialog, RecipeVideos } from "@/components/RecipeCards";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase, uid } from "@/lib/api";
 import { useSaveItem } from "@/lib/api";
-import { CATEGORY_LABEL, STORAGE } from "@/lib/domain";
+import { CATEGORY_LABEL, STORAGE, SUB_CATEGORY_LABEL } from "@/lib/domain";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
