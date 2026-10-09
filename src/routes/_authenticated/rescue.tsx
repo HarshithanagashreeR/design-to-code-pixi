@@ -64,7 +64,7 @@ function Rescue() {
             <Input type="number" min={0} placeholder="Min. quantity" aria-label="Minimum quantity" value={minQty} onChange={(e) => setMinQty(e.target.value)} className="w-36" />
           </div>
           {listings.isLoading ? <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-xl" />)}</div>
-            : browse.length === 0 ? <EmptyState icon={HandHeart} title="No available listings" text="Try different filters, or list your own surplus." />
+            : browse.length === 0 ? <EmptyState icon={HandHeart} title="No food listed nearby yet" text="When someone shares surplus food it appears here. Have extra? List it for others." action={<Button onClick={() => setCreateOpen(true)}><Plus />List surplus food</Button>} />
             : <div className="grid gap-4 md:grid-cols-2">{browse.map((l) => (
               <article key={l.id} className="surface flex flex-col p-5">
                 <ListingPhoto path={l.photo_url} alt={l.title} />

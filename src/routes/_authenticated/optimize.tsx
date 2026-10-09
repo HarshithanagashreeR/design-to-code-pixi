@@ -77,7 +77,7 @@ function Optimize() {
       )}
 
       <h2 className="mb-3 font-semibold">Priority queue</h2>
-      {queue.length === 0 ? <EmptyState icon={Sparkles} title="No active inventory" text="Add food items to see their waste-risk ranking." action={<Button asChild><Link to="/inventory">Go to inventory</Link></Button>} /> : (
+      {queue.length === 0 ? <EmptyState icon={Sparkles} title="Nothing to prioritise yet" text="Scan your first item or add food to see its waste-risk ranking and a 3-day plan." action={<Button asChild><Link to="/inventory">Scan your first item</Link></Button>} /> : (
         <div className="surface overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="p-3">Item</th><th className="p-3">Risk</th><th className="p-3 w-40">Score</th><th className="p-3">Main reason</th><th className="p-3">Next action</th></tr></thead>
