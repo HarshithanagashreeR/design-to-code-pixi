@@ -16,9 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedImpactRouteImport } from './routes/_authenticated/impact'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
-import { Route as AuthenticatedOptimizeRouteImport } from './routes/_authenticated/optimize'
 import { Route as AuthenticatedRecipesRouteImport } from './routes/_authenticated/recipes'
 import { Route as AuthenticatedRescueRouteImport } from './routes/_authenticated/rescue'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -57,19 +55,9 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedImpactRoute = AuthenticatedImpactRouteImport.update({
-  id: '/impact',
-  path: '/impact',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedInventoryRoute = AuthenticatedInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedOptimizeRoute = AuthenticatedOptimizeRouteImport.update({
-  id: '/optimize',
-  path: '/optimize',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRecipesRoute = AuthenticatedRecipesRouteImport.update({
@@ -95,9 +83,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AuthenticatedAssistantRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/impact': typeof AuthenticatedImpactRoute
   '/inventory': typeof AuthenticatedInventoryRoute
-  '/optimize': typeof AuthenticatedOptimizeRoute
   '/recipes': typeof AuthenticatedRecipesRoute
   '/rescue': typeof AuthenticatedRescueRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -109,9 +95,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AuthenticatedAssistantRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/impact': typeof AuthenticatedImpactRoute
   '/inventory': typeof AuthenticatedInventoryRoute
-  '/optimize': typeof AuthenticatedOptimizeRoute
   '/recipes': typeof AuthenticatedRecipesRoute
   '/rescue': typeof AuthenticatedRescueRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -125,9 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/impact': typeof AuthenticatedImpactRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
-  '/_authenticated/optimize': typeof AuthenticatedOptimizeRoute
   '/_authenticated/recipes': typeof AuthenticatedRecipesRoute
   '/_authenticated/rescue': typeof AuthenticatedRescueRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -141,9 +123,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/calendar'
     | '/dashboard'
-    | '/impact'
     | '/inventory'
-    | '/optimize'
     | '/recipes'
     | '/rescue'
     | '/settings'
@@ -155,9 +135,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/calendar'
     | '/dashboard'
-    | '/impact'
     | '/inventory'
-    | '/optimize'
     | '/recipes'
     | '/rescue'
     | '/settings'
@@ -170,9 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/assistant'
     | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
-    | '/_authenticated/impact'
     | '/_authenticated/inventory'
-    | '/_authenticated/optimize'
     | '/_authenticated/recipes'
     | '/_authenticated/rescue'
     | '/_authenticated/settings'
@@ -236,25 +212,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/impact': {
-      id: '/_authenticated/impact'
-      path: '/impact'
-      fullPath: '/impact'
-      preLoaderRoute: typeof AuthenticatedImpactRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/inventory': {
       id: '/_authenticated/inventory'
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof AuthenticatedInventoryRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/optimize': {
-      id: '/_authenticated/optimize'
-      path: '/optimize'
-      fullPath: '/optimize'
-      preLoaderRoute: typeof AuthenticatedOptimizeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/recipes': {
@@ -285,9 +247,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRoute
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedImpactRoute: typeof AuthenticatedImpactRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
-  AuthenticatedOptimizeRoute: typeof AuthenticatedOptimizeRoute
   AuthenticatedRecipesRoute: typeof AuthenticatedRecipesRoute
   AuthenticatedRescueRoute: typeof AuthenticatedRescueRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -297,9 +257,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAssistantRoute: AuthenticatedAssistantRoute,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedImpactRoute: AuthenticatedImpactRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
-  AuthenticatedOptimizeRoute: AuthenticatedOptimizeRoute,
   AuthenticatedRecipesRoute: AuthenticatedRecipesRoute,
   AuthenticatedRescueRoute: AuthenticatedRescueRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

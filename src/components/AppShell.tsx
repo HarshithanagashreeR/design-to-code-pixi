@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { LayoutDashboard, Refrigerator, Sparkles, ChefHat, HandHeart, MessageCircle, BarChart3, Settings, LogOut, Menu, X, CalendarDays } from "lucide-react";
+import { LayoutDashboard, Refrigerator, ChefHat, HandHeart, MessageCircle, Settings, LogOut, Menu, X, CalendarDays } from "lucide-react";
 import { ScanFoodButton } from "./FoodScanner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./Logo";
@@ -13,11 +13,9 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/inventory", label: "Smart Inventory", icon: Refrigerator },
   { to: "/calendar", label: "Meal Planner", icon: CalendarDays },
-  { to: "/optimize", label: "Priority Queue", icon: Sparkles },
   { to: "/recipes", label: "Recipe Assistant", icon: ChefHat },
   { to: "/rescue", label: "Food Rescue", icon: HandHeart },
   { to: "/assistant", label: "EcoBite AI", icon: MessageCircle },
-  { to: "/impact", label: "Impact", icon: BarChart3 },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 

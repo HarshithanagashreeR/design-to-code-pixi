@@ -29,12 +29,10 @@ export function useJudge() {
 
 export const STEPS: { to: string; title: string; text: string; role?: "donor" | "recipient" }[] = [
   { to: "/inventory", title: "1. Detect", text: "15 demo items are loaded — 4 are urgent. Try “Scan photo / receipt” to add items from an image; you confirm every row." },
-  { to: "/optimize", title: "2. Predict & decide", text: "The Priority Queue ranks items by a transparent rule-based score. Press “Optimize My Inventory” for a 3-day plan." },
-  { to: "/recipes", title: "3. Act — cook", text: "Generate an Indian recipe from at-risk items, then press “I cooked this” to deduct stock in one step." },
-  { to: "/rescue", title: "4. Act — share (donor)", text: "As the donor, open “My listings” and list surplus food. The safety checklist must pass first.", role: "donor" },
-  { to: "/rescue", title: "5. Claim (recipient)", text: "Switch to recipient. Browse demo listings and claim a quantity — over-claims are refused by the database.", role: "recipient" },
-  { to: "/rescue", title: "6. Hand over", text: "In “My claims”, confirm pickup, then mark the demo handover completed. Inventory is deducted only now.", role: "donor" },
-  { to: "/impact", title: "7. Measure", text: "Impact counts only food used before expiry and completed donations. Hover any card for how it's calculated." },
+  { to: "/recipes", title: "2. Act — cook", text: "Generate an Indian recipe from at-risk items, then press “I cooked this” to deduct stock in one step." },
+  { to: "/rescue", title: "3. Act — share (donor)", text: "As the donor, open “My listings” and list surplus food. The safety checklist must pass first.", role: "donor" },
+  { to: "/rescue", title: "4. Claim (recipient)", text: "Switch to recipient. Browse demo listings and claim a quantity — over-claims are refused by the database.", role: "recipient" },
+  { to: "/rescue", title: "5. Hand over", text: "In “My claims”, confirm pickup, then mark the demo handover completed. Inventory is deducted only now.", role: "donor" },
 ];
 
 export function StartGuidedDemo() {

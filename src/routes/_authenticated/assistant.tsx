@@ -16,11 +16,11 @@ export const Route = createFileRoute("/_authenticated/assistant")({
 });
 
 type Msg = { role: "user" | "assistant"; content: string; source?: "ai" | "fallback"; dishes?: string[]; ask?: string };
-type Action = { label: string; to: "/recipes" | "/rescue" | "/optimize" | "/inventory"; text: string };
+type Action = { label: string; to: "/recipes" | "/rescue" | "/calendar" | "/inventory"; text: string };
 const ACTIONS: { keys: RegExp; a: Action }[] = [
   { keys: /recipe|cook|dinner|meal/i, a: { label: "Generate a recipe", to: "/recipes", text: "Open the Recipe Assistant to generate recipes from your at-risk items. Nothing changes until you confirm there." } },
   { keys: /donat|share|rescue|surplus/i, a: { label: "List surplus for rescue", to: "/rescue", text: "Open Food Rescue, where you can review a listing before publishing it." } },
-  { keys: /urgent|priorit|plan|expir/i, a: { label: "Open Priority Queue", to: "/optimize", text: "See your ranked items and build a 3-day plan." } },
+  { keys: /urgent|priorit|plan|expir/i, a: { label: "Open Meal Planner", to: "/calendar", text: "Build a plan around your items that need using first." } },
   { keys: /stor|fridge|freez|discard|log/i, a: { label: "Update inventory", to: "/inventory", text: "Open Smart Inventory to edit storage or log what you used. You'll confirm each change." } },
 ];
 const actionsFor = (t: string) => ACTIONS.filter((x) => x.keys.test(t)).slice(0, 3).map((x) => x.a);

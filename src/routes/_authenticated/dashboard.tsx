@@ -69,7 +69,7 @@ function Dashboard() {
           <h2 className="mt-1.5 font-display text-2xl leading-tight text-on-dark sm:text-3xl">{top3[0] ? <>Use your <span className="italic text-lime">{top3[0].item.name}</span> first.</> : "Everything in your kitchen looks on track."}</h2>
           <p className="mt-1 text-sm text-on-dark-muted">{top3[0] ? `${top3[0].risk.status} · ${top3[0].risk.actionLabel} Based on its recorded date — not a spoilage test.` : "No items need urgent attention right now."}</p>
         </div>
-        <Link to="/optimize" className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-lime px-5 text-sm font-semibold text-deep-forest transition hover:brightness-105 sm:self-center">Optimize inventory <ArrowRight className="h-4 w-4" /></Link>
+        <Link to="/recipes" className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-xl bg-lime px-5 text-sm font-semibold text-deep-forest transition hover:brightness-105 sm:self-center">Cook with it <ArrowRight className="h-4 w-4" /></Link>
       </section>}
 
       {loading ? <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div> : (
@@ -88,7 +88,7 @@ function Dashboard() {
             <ul className="mt-3 divide-y">{next.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2.5"><div className="min-w-0"><p className="truncate text-sm font-semibold">{r.dish_name}</p><p className="truncate text-xs text-muted-foreground">{r.items_used.map((u) => u.name).join(", ")}</p></div><span className="shrink-0 text-xs font-medium capitalize text-muted-foreground">{r.plan_date === localToday() ? "Today" : new Date(r.plan_date + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} · {r.meal_slot}</span></li>)}</ul>)}
         </section>
         <section className="surface min-w-0 p-5">
-          <div className="flex items-center justify-between"><h2 className="font-semibold">Needs attention</h2><Link to="/optimize" className="text-sm font-semibold text-primary">Priority Queue →</Link></div>
+          <div className="flex items-center justify-between"><h2 className="font-semibold">Needs attention</h2><Link to="/inventory" className="text-sm font-semibold text-primary">Smart Inventory →</Link></div>
           {top3.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">Nothing at risk right now.</p> : (
             <ul className="mt-3 divide-y">
               {top3.map(({ item, risk }) => (
