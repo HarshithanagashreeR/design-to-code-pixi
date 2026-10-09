@@ -5,6 +5,7 @@ import { LayoutDashboard, Refrigerator, Sparkles, ChefHat, HandHeart, MessageCir
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "./Logo";
 import { useProfile } from "@/lib/api";
+import { JudgeOverlay } from "./JudgeMode";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -62,7 +63,7 @@ export function AppShell() {
       {open && (
         <div className="fixed inset-x-0 top-[57px] bottom-0 z-20 flex flex-col justify-between overflow-y-auto bg-sidebar p-4 lg:hidden">{nav}{footer}</div>
       )}
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main>
+      <div className="min-w-0"><JudgeOverlay /><main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main></div>
     </div>
   );
 }

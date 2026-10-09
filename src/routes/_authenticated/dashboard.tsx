@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { StartGuidedDemo } from "@/components/JudgeMode";
 import { useMemo, useState } from "react";
 import { Plus, AlertTriangle, Clock, Leaf, Wallet, Cloud, Package, ArrowRight, HandHeart } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, PieChart, Pie, Cell } from "recharts";
@@ -47,7 +48,7 @@ function Dashboard() {
   return (
     <div className="fade-up">
       <RolePicker />
-      <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<Button onClick={() => setOpen(true)}><Plus />Quick add food</Button>} />
+      <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<><StartGuidedDemo /><Button onClick={() => setOpen(true)}><Plus />Quick add food</Button></>} />
       {hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
       {loading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : (
