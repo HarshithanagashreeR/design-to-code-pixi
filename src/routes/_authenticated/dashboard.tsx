@@ -52,10 +52,10 @@ function Dashboard() {
   return (
     <div className="fade-up">
       <RolePicker />
-      <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<><StartGuidedDemo /><ScanFoodButton onManual={() => setOpen(true)} /><Button onClick={() => setOpen(true)}><Plus />Quick add food</Button></>} />
+      <PageHeader title="Good to see you" subtitle="Here's what needs attention in your kitchen today." actions={<><StartGuidedDemo /><ScanFoodButton variant="default" onManual={() => setOpen(true)} /></>} />
       {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
-      {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera, or add one manually. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
+      {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
       {loading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Stat icon={Package} label="Active inventory" value={`${ranked.length} items`} hint={`${ranked.reduce((s, r) => s + Number(r.item.quantity), 0).toFixed(0)} units across all items`} />

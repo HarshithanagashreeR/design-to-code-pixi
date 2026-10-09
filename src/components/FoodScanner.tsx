@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Camera, ImagePlus, Loader2, ScanLine, X, RefreshCw, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { Camera, ImagePlus, Loader2, ScanLine, X, RefreshCw, Trash2, AlertTriangle, ChefHat, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { scanFoodImage, generateRecipes, decideMeal, type ScanItem, type GeneratedRecipe, type MealDecision, type VisualStatus } from "@/lib/ai.functions";
@@ -226,7 +226,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
     <div role="dialog" aria-modal="true" aria-label="Scan food" className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-2">
-          <h2 className="font-semibold">{done ? "What can I make?" : rescan !== null ? `Re-scan label: ${rows![rescan].name}` : rows ? "Confirm items" : "Scan Food"}</h2>
+          <h2 className="font-semibold">{done ? "What should I cook?" : rescan !== null ? `Re-scan label: ${rows![rescan].name}` : rows ? "Confirm items" : "Scan Food"}</h2>
           {rows && !done && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-primary">Live AI</span>}
           {err && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">Manual entry</span>}
         </div>
@@ -290,41 +290,51 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
         </div>}
 
         {!done && rows && rescan === null && <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">Check each item. Nothing is saved until you press <b>Add to inventory</b>. Dates are only filled in when read from a label. Appearance is never used to judge freshness or safety.</p>
+          <p className="text-sm text-muted-foreground">Check each item. Nothing is saved until you press <b>Add to inventory</b>. Dates are only filled in when read from a label. <b>Visual check only, not a food-safety test.</b></p>
           {rows.map((r, i) => {
             const low = lowConf(r); const amb = r.printed_date.ambiguous ? readings(r.printed_date.raw_text) : null;
             return (
               <div key={i} className={`rounded-xl border p-3 ${low ? "border-warning bg-warning-soft/50" : "bg-card"}`}>
                 <div className="grid gap-2 sm:grid-cols-[auto_2fr_1.2fr_80px_90px_1fr] sm:items-center">
-                  <input type="checkbox" aria-label={`Add ${r.name}`} checked={r.keep} onChange={(e) => upd(i, { keep: e.target.checked })} />
+                  <input type="checkbox" aria-label={`Add ${r.name}`} checked={r.keep} disabled={spoiled(r)} onChange={(e) => upd(i, { keep: e.target.checked })} />
                   <Input aria-label="Name" value={r.name} maxLength={80} onChange={(e) => upd(i, { name: e.target.value })} className="h-8" />
                   <select aria-label="Category" className={sel} value={r.category} onChange={(e) => upd(i, { category: e.target.value })}>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                   <Input aria-label="Quantity" type="number" min="0" step="any" className="h-8" value={r.quantity} onChange={(e) => upd(i, { quantity: Number(e.target.value) })} />
                   <select aria-label="Unit" className={sel} value={r.unit} onChange={(e) => upd(i, { unit: e.target.value })}>{UNITS.map((u) => <option key={u}>{u}</option>)}</select>
                   <select aria-label="Storage" className={sel} value={r.storage} onChange={(e) => upd(i, { storage: e.target.value })}>{STORAGE.map((u) => <option key={u}>{u}</option>)}</select>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${VISUAL[r.visual_condition.status].c}`}>{VISUAL[r.visual_condition.status].t}</span>
+                  {r.visual_condition.observations.length > 0 && <span className="text-muted-foreground">{r.visual_condition.observations.join(" · ")}</span>}
+                  {r.alternatives.length > 0 && <span className="flex items-center gap-1 text-muted-foreground">Or is it:{r.alternatives.map((a) => <Button key={a} size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => upd(i, { name: a })}>{a}</Button>)}</span>}
+                </div>
+                {spoiled(r) && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 p-2 text-sm text-destructive">
+                  <span className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-4 w-4" />Visible spoilage detected. We recommend not eating this. Discard it.</span>
+                  {r.discarded ? <span className="text-xs">Recorded as discarded</span> : <Button size="sm" variant="outline" onClick={() => discardSpoiled(i)}>Record as discarded</Button>}
+                </div>}
+                {!spoiled(r) && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  <label className="flex items-center gap-1.5">Bought<Input aria-label={`Purchase date for ${r.name}`} type="date" className="h-8 w-40" value={r.purchase} onChange={(e) => upd(i, { purchase: e.target.value })} /></label>
                   <label className="flex items-center gap-1.5">Expiry<Input aria-label={`Expiry date for ${r.name}`} type="date" className="h-8 w-40" value={r.expiry} onChange={(e) => upd(i, { expiry: e.target.value, src: e.target.value ? "manual" : "none" })} /></label>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${BADGE[r.src].c}`}>{BADGE[r.src].t}</span>
                   <span className={`text-xs ${low ? "font-semibold text-warning-foreground" : "text-muted-foreground"}`}>Confidence {Math.round(r.confidence * 100)}%</span>
                   <Button size="sm" variant="ghost" onClick={() => { setZoom(2); setRescan(i); }}><RefreshCw />Re-scan label</Button>
                   {r.expiry && <Button size="sm" variant="ghost" onClick={() => upd(i, { expiry: "", src: "none" })}>Clear date</Button>}
-                </div>
+                </div>}
                 {r.printed_date.raw_text && <p className="mt-1 text-xs text-muted-foreground">Label text: “{r.printed_date.raw_text}”{r.src === "label" && " — Indian labels are usually DD/MM/YYYY; please confirm."}</p>}
                 {amb && r.src === "none" && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-warning-soft p-2 text-xs text-warning-foreground"><AlertTriangle className="h-3.5 w-3.5" />Ambiguous date “{r.printed_date.raw_text}”. Which is it?
                   {amb.map((v) => <Button key={v} size="sm" variant="outline" onClick={() => upd(i, { expiry: v, src: "label" })}>{fmt(v)}</Button>)}</div>}
                 {r.src === "none" && !amb && r.shelf_life_hint && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  Typical shelf life, not verified: {r.shelf_life_hint.min_days}–{r.shelf_life_hint.max_days} days ({r.shelf_life_hint.storage}).
+                  Typical shelf life, not verified: {r.shelf_life_hint.min_days}–{r.shelf_life_hint.max_days} days ({r.shelf_life_hint.storage}){r.shelf_life_hint.storage_tip ? ` — ${r.shelf_life_hint.storage_tip}` : ""}.
                   <Button size="sm" variant="outline" onClick={() => upd(i, { expiry: plusDays(r.shelf_life_hint!.min_days), src: "estimated" })}>Use as estimate</Button>
                   <span>Or leave blank to save with “No date”.</span></div>}
                 {r.src === "estimated" && <p className="mt-1 text-xs text-warning-foreground">Estimated from typical shelf life — not read from the package. Saved as an estimate; risk scores show lower confidence.</p>}
-                {low && r.keep && <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-warning-foreground"><input type="checkbox" checked={r.checked} onChange={(e) => upd(i, { checked: e.target.checked })} />Low-confidence read — I've checked this item{r.src === "label" || r.src === "calculated" ? " and its date" : ""}</label>}
+                {low && r.keep && !spoiled(r) && <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-warning-foreground"><input type="checkbox" checked={r.checked} onChange={(e) => upd(i, { checked: e.target.checked })} />Low-confidence read — I've checked this item{r.src === "label" || r.src === "calculated" ? " and its date" : ""}</label>}
               </div>
             );
           })}
           <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-background py-3">
             <Button variant="ghost" onClick={() => { setRows(null); }}>Back to photos</Button>
-            <Button onClick={addAll} disabled={save.isPending}>{save.isPending && <Loader2 className="animate-spin" />}Add to inventory ({rows.filter((r) => r.keep).length})</Button>
+            <Button onClick={addAll} disabled={save.isPending}>{save.isPending && <Loader2 className="animate-spin" />}Add to inventory ({rows.filter((r) => r.keep && !spoiled(r)).length})</Button>
           </div>
         </div>}
       </div>

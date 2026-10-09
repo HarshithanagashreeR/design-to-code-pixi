@@ -50,7 +50,7 @@ function Inventory() {
   return (
     <div className="fade-up">
       <PageHeader title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action."
-        actions={<><ScanFoodButton onManual={() => { setEdit(null); setFormOpen(true); }} /><Button onClick={() => { setEdit(null); setFormOpen(true); }}><Plus />Add item</Button></>} />
+        actions={<><ScanFoodButton onManual={() => { setEdit(null); setFormOpen(true); }} /></>} />
 
       <div className="surface mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(5,auto)] lg:items-center">
         <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search inventory" placeholder="Search food…" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -64,7 +64,7 @@ function Inventory() {
 
       {items.isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
         : items.error ? <p className="text-destructive">Couldn't load inventory: {items.error.message}</p>
-        : rows.length === 0 ? <EmptyState icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Add food manually or scan a photo to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><Button variant="outline" onClick={() => { setEdit(null); setFormOpen(true); }}><Plus />Add manually</Button></div>} />
+        : rows.length === 0 ? <EmptyState icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Scan a photo of your food to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><button type="button" className="self-center text-xs text-muted-foreground underline" onClick={() => { setEdit(null); setFormOpen(true); }}>Can't detect it? Add by name</button></div>} />
         : groups.map(([g, list]) => (
           <section key={g} className="mb-6">
             {group !== "none" && <h2 className="mb-2 text-sm font-bold capitalize text-muted-foreground">{g} · {list.length}</h2>}
