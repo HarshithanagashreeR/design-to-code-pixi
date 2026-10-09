@@ -82,7 +82,7 @@ function Inventory() {
           <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={async () => { try { await del.mutateAsync(toDelete!.id); toast.success("Item deleted"); } catch (e) { toast.error((e as Error).message); } }}>Delete</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <ScanDialog open={scanOpen} onOpenChange={setScanOpen} />
+      <ScanDialog open={scanOpen} onOpenChange={setScanOpen} onManual={() => { setScanOpen(false); setEdit(null); setFormOpen(true); }} />
     </div>
   );
 }
@@ -124,9 +124,21 @@ function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: 
   );
 }
 
-type Cand = { name: string; category: string; quantity: number; unit: string; confidence: number; keep: boolean };
+type Cand = { name: string; category: string; quantity: number; unit: string; confidence: number; storage: string; keep: boolean };
 
-function ScanDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+// Typical shelf-life hints (days) by category & storage. General guidance only — never saved as an expiry date.
+const SHELF: Record<string, Partial<Record<string, string>>> = {
+  vegetables: { fridge: "3–7 days", counter: "2–5 days", freezer: "8–12 months" },
+  fruits: { fridge: "5–14 days", counter: "2–5 days", freezer: "6–12 months" },
+  dairy: { fridge: "3–7 days after opening", freezer: "1–3 months" },
+  grains: { pantry: "6–12 months" },
+  cooked: { fridge: "1–3 days", freezer: "1–2 months" },
+  bakery: { counter: "2–4 days", fridge: "5–7 days", freezer: "2–3 months" },
+  meat: { fridge: "1–2 days", freezer: "4–12 months" },
+};
+const shelfHint = (c: Cand) => SHELF[c.category]?.[c.storage];
+
+function ScanDialog({ open, onOpenChange, onManual }: { open: boolean; onOpenChange: (o: boolean) => void; onManual: () => void }) {
   const scan = useServerFn(scanFoodImage); const save = useSaveItem();
   const [kind, setKind] = useState<"photo" | "receipt">("photo");
   const [busy, setBusy] = useState(false); const [cands, setCands] = useState<Cand[]>([]); const [err, setErr] = useState<string | null>(null);
@@ -140,38 +152,49 @@ function ScanDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
     try {
       const out = await scan({ data: { dataUrl, kind } });
       if (!out.ok) setErr(out.error ?? "Recognition unavailable");
-      else if (out.items.length === 0) setErr("No food items recognised. Try another photo or add manually.");
-      setCands(out.items.map((i) => ({ ...i, keep: i.confidence >= 0.5 })));
+      else if (out.items.length === 0) setErr("No food items recognised.");
+      setCands(out.items.map((i) => ({ ...i, storage: i.category === "grains" ? "pantry" : "fridge", keep: i.confidence >= 0.5 })));
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   async function confirm() {
     const chosen = cands.filter((c) => c.keep && c.name.trim() && c.quantity > 0);
-    if (!chosen.length) return toast.error("Select at least one item");
+    if (!chosen.length) return toast.error("Select at least one item with a name and quantity above 0");
     try {
-      for (const c of chosen) await save.mutateAsync({ values: { name: c.name.trim(), category: c.category, quantity: c.quantity, unit: c.unit, storage: "fridge", initial_quantity: c.quantity, notes: "Added via image recognition — please add an expiry date" } });
+      for (const c of chosen) await save.mutateAsync({ values: { name: c.name.trim().slice(0, 80), category: c.category, quantity: c.quantity, unit: c.unit, storage: c.storage, initial_quantity: c.quantity, notes: "Added via image recognition — please add an expiry date" } });
       toast.success(`${chosen.length} item(s) added. Add expiry dates for accurate risk scores.`);
       onOpenChange(false); setCands([]);
     } catch (e) { toast.error((e as Error).message); }
   }
   const upd = (i: number, p: Partial<Cand>) => setCands((cs) => cs.map((c, j) => (j === i ? { ...c, ...p } : c)));
+  const sm = "h-8 rounded-md border bg-card px-1 text-sm";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>Scan a photo or receipt</DialogTitle><DialogDescription>AI suggests items; you confirm before anything is saved. Expiry dates are never guessed, and recognition is not a safety check.</DialogDescription></DialogHeader>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader><DialogTitle>Scan a fridge, grocery or receipt photo</DialogTitle><DialogDescription>AI suggests items; only rows you tick are saved. Expiry dates are never guessed, and recognition is not a safety check.</DialogDescription></DialogHeader>
         <div className="flex gap-2">{(["photo", "receipt"] as const).map((k) => <Button key={k} size="sm" variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)} className="capitalize">{k}</Button>)}</div>
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-6 text-sm text-muted-foreground hover:bg-muted">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ScanLine className="h-5 w-5" />}{busy ? "Analysing…" : "Choose an image (PNG, JPEG, WebP · max 4 MB)"}
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
         </label>
-        {err && <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-foreground">{err} You can always add items manually.</p>}
-        {cands.length > 0 && <ul className="space-y-2">{cands.map((c, i) => (
-          <li key={i} className="grid grid-cols-[auto_1fr_70px_80px] items-center gap-2 rounded-lg border p-2">
-            <input type="checkbox" aria-label={`Keep ${c.name}`} checked={c.keep} onChange={(e) => upd(i, { keep: e.target.checked })} />
-            <div className="min-w-0"><Input value={c.name} onChange={(e) => upd(i, { name: e.target.value })} className="h-8" />{c.confidence < 0.7 && <p className="mt-0.5 text-[11px] text-warning-foreground">Uncertain ({Math.round(c.confidence * 100)}%) — please check</p>}</div>
-            <Input type="number" min="0" step="any" className="h-8" value={c.quantity} onChange={(e) => upd(i, { quantity: Number(e.target.value) })} aria-label="Quantity" />
-            <select className="h-8 rounded-md border bg-card px-1 text-sm" value={c.unit} onChange={(e) => upd(i, { unit: e.target.value })} aria-label="Unit">{["kg", "g", "l", "ml", "pcs", "servings", "pack"].map((u) => <option key={u}>{u}</option>)}</select>
-          </li>))}</ul>}
-        <DialogFooter><Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={confirm} disabled={!cands.some((c) => c.keep) || save.isPending}>Add selected</Button></DialogFooter>
+        {err && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning-foreground"><span>{err} You can add items manually instead.</span><Button size="sm" variant="outline" onClick={onManual}><Plus />Add manually</Button></div>}
+        {cands.length > 0 && <>
+          <p className="text-xs"><span className="rounded-full bg-secondary px-2 py-0.5 font-semibold text-primary">Live AI</span> <span className="text-muted-foreground">Edit anything before saving.</span></p>
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="text-left text-xs text-muted-foreground"><th className="p-1">Save</th><th className="p-1">Item</th><th className="p-1">Category</th><th className="p-1">Qty</th><th className="p-1">Unit</th><th className="p-1">Storage</th><th className="p-1">Confidence</th></tr></thead>
+            <tbody>{cands.map((c, i) => (
+              <tr key={i} className="border-t align-top">
+                <td className="p-1"><input type="checkbox" aria-label={`Save ${c.name}`} checked={c.keep} onChange={(e) => upd(i, { keep: e.target.checked })} /></td>
+                <td className="p-1"><Input value={c.name} maxLength={80} onChange={(e) => upd(i, { name: e.target.value })} className="h-8 min-w-32" aria-label="Item name" />
+                  {shelfHint(c) && <p className="mt-0.5 text-[11px] text-muted-foreground">Typical shelf life (not verified): {shelfHint(c)}</p>}</td>
+                <td className="p-1"><select className={sm} value={c.category} onChange={(e) => upd(i, { category: e.target.value })} aria-label="Category">{Object.keys(CATEGORY_LABEL).map((k) => <option key={k} value={k}>{CATEGORY_LABEL[k as keyof typeof CATEGORY_LABEL]}</option>)}</select></td>
+                <td className="p-1"><Input type="number" min="0" step="any" className="h-8 w-20" value={c.quantity} onChange={(e) => upd(i, { quantity: Number(e.target.value) })} aria-label="Quantity" /></td>
+                <td className="p-1"><select className={sm} value={c.unit} onChange={(e) => upd(i, { unit: e.target.value })} aria-label="Unit">{["kg", "g", "l", "ml", "pcs", "servings", "pack"].map((u) => <option key={u}>{u}</option>)}</select></td>
+                <td className="p-1"><select className={sm} value={c.storage} onChange={(e) => upd(i, { storage: e.target.value })} aria-label="Storage">{["fridge", "freezer", "pantry", "counter"].map((u) => <option key={u}>{u}</option>)}</select></td>
+                <td className={`p-1 text-xs ${c.confidence < 0.7 ? "text-warning-foreground" : "text-muted-foreground"}`}>{Math.round(c.confidence * 100)}%{c.confidence < 0.7 && " · check"}</td>
+              </tr>))}</tbody>
+          </table></div>
+        </>}
+        <DialogFooter><Button variant="ghost" onClick={onManual}>Enter manually</Button><Button onClick={confirm} disabled={!cands.some((c) => c.keep) || save.isPending}>Save selected</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
