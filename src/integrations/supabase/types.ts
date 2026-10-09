@@ -539,6 +539,24 @@ export type Database = {
         }
         Relationships: []
       }
+      video_cache: {
+        Row: {
+          dish_key: string
+          fetched_at: string
+          results: Json
+        }
+        Insert: {
+          dish_key: string
+          fetched_at?: string
+          results: Json
+        }
+        Update: {
+          dish_key?: string
+          fetched_at?: string
+          results?: Json
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
