@@ -160,6 +160,39 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
     error ? toast.error(error.message) : toast.success("Recipe saved");
   }
   const upd = (i: number, p: Partial<Row>) => setRows((rs) => rs!.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const qc = useQueryClient();
+  const decideFn = useServerFn(decideMeal);
+  const [decision, setDecision] = useState<{ source: string; d: MealDecision | null; excluded: string[] } | null>(null);
+  const [decideBusy, setDecideBusy] = useState(false);
+  async function decide() {
+    setDecideBusy(true);
+    try { const r = await decideFn({ data: { itemIds: done!.map((d) => d.id) } }); setDecision({ source: r.source, d: r.decision, excluded: r.excluded }); }
+    catch (e) { toast.error((e as Error).message); } finally { setDecideBusy(false); }
+  }
+  const toRecipe = (d: MealDecision): GeneratedRecipe => ({
+    title: d.recommended_dish, description: d.why.join(" "), minutes: d.cook_time, servings: d.servings, steps: d.steps, uses_up: d.uses_items.map((u) => u.name),
+    safety_note: "Visual check and dates only — not a food-safety test.",
+    ingredients: [...d.uses_items.map((u) => ({ name: u.name, quantity: u.use_amount ? `${u.use_amount} ${u.unit}` : "as needed", inventory_item_id: u.inventory_item_id, use_amount: u.use_amount || null })),
+      ...d.extra_ingredients_needed.map((x) => ({ name: x, quantity: "", inventory_item_id: null, use_amount: null }))],
+  });
+  /** Store name/category edits so later scans learn, plus one detection record per item for the accuracy score. */
+  async function recordLearning(list: Row[]) {
+    const user_id = await uid();
+    const corr = list.flatMap((r) => [
+      ...(r.name.trim().toLowerCase() !== r.origName.toLowerCase() ? [{ user_id, detected_name: r.origName, corrected_name: r.name.trim(), field: "name" }] : []),
+      ...(r.category !== r.origCategory ? [{ user_id, detected_name: r.origName, corrected_name: `${r.name.trim()} → category ${r.category}`, field: "category" }] : []),
+    ]);
+    const det = list.map((r) => ({ user_id, detected_name: r.origName, edited: r.name.trim().toLowerCase() !== r.origName.toLowerCase() || r.category !== r.origCategory }));
+    await Promise.all([corr.length ? supabase.from("scan_corrections").insert(corr) : null, supabase.from("scan_detections").insert(det)]);
+    qc.invalidateQueries({ queryKey: ["scan-accuracy"] });
+  }
+  async function discardSpoiled(i: number) {
+    const r = rows![i];
+    const { error } = await supabase.rpc("discard_spoiled_scan", { _name: r.name, _category: r.category, _qty: r.quantity, _unit: r.unit });
+    if (error) return toast.error(error.message);
+    upd(i, { discarded: true, keep: false }); toast.success(`${r.name} recorded as discarded`);
+    qc.invalidateQueries();
+  }
 
   async function addAll() {
     const chosen = rows!.filter((r) => r.keep && !spoiled(r));
@@ -206,14 +239,28 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
             {shots[0] && <img src={shots[0]} alt="Your scan" className="h-24 w-24 rounded-lg object-cover" />}
             <div className="min-w-0 flex-1"><p className="font-semibold">Added to your inventory</p>
               <ul className="mt-1 text-sm text-muted-foreground">{done.map((d) => <li key={d.id}>{d.name} · {d.quantity} {d.unit}</li>)}</ul></div>
-            {!ideas && <Button onClick={getIdeas} disabled={ideaBusy}>{ideaBusy ? <Loader2 className="animate-spin" /> : <ScanLine />}Get food ideas</Button>}
+            {!decision && <Button onClick={decide} disabled={decideBusy}>{decideBusy ? <Loader2 className="animate-spin" /> : <ChefHat />}What should I cook?</Button>}
           </div>
-          <p className="flex gap-2 rounded-lg bg-warning-soft p-3 text-xs text-warning-foreground"><AlertTriangle className="h-4 w-4 shrink-0" />Use only items that are within their dates and have been stored properly. Ideas based on expiry dates are not a spoilage check.</p>
+          <p className="flex gap-2 rounded-lg bg-warning-soft p-3 text-xs text-warning-foreground"><AlertTriangle className="h-4 w-4 shrink-0" />Use only items that are within their dates and have been stored properly. Suggestions use dates and a visual check only — not a food-safety test.</p>
+          {decision && (decision.d ? <div className="surface space-y-3 p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${decision.source === "ai" ? "bg-secondary text-primary" : "bg-muted"}`}>{decision.source === "ai" ? "Live AI" : "Offline fallback"}</span>
+              <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">Cook {decision.d.cook_by}</span>
+            </div>
+            <h3 className="text-xl font-semibold">{decision.d.recommended_dish}</h3>
+            <p className="text-sm text-muted-foreground">{decision.d.cook_time} min · {decision.d.servings} servings</p>
+            <div><p className="text-sm font-medium">Why this dish</p><ul className="ml-5 list-disc text-sm">{decision.d.why.map((w, i) => <li key={i}>{w}</li>)}</ul></div>
+            <div><p className="text-sm font-medium">Uses from your kitchen</p><ul className="text-sm">{decision.d.uses_items.map((u) => <li key={u.inventory_item_id}>{u.name}{u.use_amount > 0 ? ` · ${u.use_amount} ${u.unit}` : ""}</li>)}</ul></div>
+            {decision.d.extra_ingredients_needed.length > 0 && <p className="text-sm"><span className="font-medium">Also needed:</span> {decision.d.extra_ingredients_needed.map((x) => `${x} (not in your inventory)`).join(", ")}</p>}
+            <ol className="ml-5 list-decimal space-y-1 text-sm">{decision.d.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+            {decision.d.alternatives.length > 0 && <p className="text-xs text-muted-foreground">Alternatives: {decision.d.alternatives.join(" · ")}</p>}
+            {decision.excluded.length > 0 && <p className="text-xs text-muted-foreground">Left out (expired, spoiled or allergen): {decision.excluded.join(", ")}</p>}
+            <div className="flex flex-wrap gap-2"><Button onClick={() => setCook(toRecipe(decision.d!))}><CheckCheck />Cook this</Button>{!ideas && <Button variant="outline" onClick={getIdeas} disabled={ideaBusy}>{ideaBusy && <Loader2 className="animate-spin" />}More ideas</Button>}</div>
+            <RecipeVideos dish={decision.d.recommended_dish} />
+          </div> : <p className="text-sm text-muted-foreground">No safe dish could be suggested for these items. Try the Recipe Assistant with more of your inventory.</p>)}
           {ideas && <>
-            <p className="text-sm"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ideas.source === "ai" ? "bg-secondary text-primary" : "bg-muted"}`}>{ideas.source === "ai" ? "Live AI" : "Offline fallback"}</span>
-              {ideas.excluded.length > 0 && <span className="ml-2 text-xs text-muted-foreground">Left out (expired or allergen): {ideas.excluded.join(", ")}</span>}</p>
-            {ideas.recipes.length === 0 ? <p className="text-sm text-muted-foreground">No safe ideas for these items yet. Try the Recipe Assistant with more of your inventory.</p>
-              : ideas.recipes.map((r, i) => <RecipeCard key={i} r={r} videos onSave={() => saveRecipe(r)} onCook={() => setCook(r)} />)}
+            <p className="text-sm"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ideas.source === "ai" ? "bg-secondary text-primary" : "bg-muted"}`}>{ideas.source === "ai" ? "Live AI" : "Offline fallback"}</span></p>
+            {ideas.recipes.map((r, i) => <RecipeCard key={i} r={r} videos onSave={() => saveRecipe(r)} onCook={() => setCook(r)} />)}
           </>}
           <div className="flex justify-end"><Button variant="ghost" onClick={onClose}>Done</Button></div>
           <CookDialog recipe={cook} onClose={() => setCook(null)} />
