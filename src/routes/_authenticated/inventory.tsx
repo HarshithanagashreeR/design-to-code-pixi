@@ -1,3 +1,4 @@
+import pantryImg from "@/assets/inventory-pantry.jpg";
 import kitchenImg from "@/assets/kitchen-empty.jpg";
 import { ScanBarcodeButton } from "@/components/BarcodeScanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -56,7 +57,7 @@ function Inventory() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action." />
+      <PageHeader eyebrow="Your kitchen" image={pantryImg} imageAlt="Organised pantry shelf with lentils, spices and fresh vegetables" title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action." />
 
       <div className="surface mb-5 space-y-3 p-3 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

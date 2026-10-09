@@ -60,8 +60,9 @@ function Recipes() {
     <div className="fade-up">
       <div className="relative mb-6 overflow-hidden rounded-2xl border">
         <img src={bannerImg} alt="Indian dal, paneer curry, rotis and spices on a stone table" width={1600} height={640} className="h-40 w-full object-cover object-right sm:h-48" />
-        <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-card via-card/85 to-transparent p-5 sm:p-8">
-          <h1 className="font-display text-2xl leading-tight sm:text-3xl">Recipe Assistant</h1>
+        <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-card via-card/90 to-transparent p-5 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Cook what you have</p>
+          <h1 className="mt-1 font-display text-2xl leading-tight sm:text-3xl">Recipe Assistant</h1>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded.</p>
         </div>
       </div>

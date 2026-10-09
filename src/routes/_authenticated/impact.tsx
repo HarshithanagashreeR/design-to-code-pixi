@@ -1,3 +1,4 @@
+import impactImg from "@/assets/impact-garden.jpg";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Download, Leaf, HandHeart, Trash2, Wallet, Cloud, Info, Utensils, Share2 } from "lucide-react";
@@ -71,7 +72,7 @@ function Impact() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Impact Analytics" subtitle="Every number below comes from your recorded consumption and completed donation events." actions={<><Button variant="outline" onClick={() => shareCard(im, factor)}><Share2 />My Impact image</Button><Button variant="outline" onClick={exportCsv}><Download />Download CSV</Button></>} />
+      <PageHeader eyebrow="Your footprint" image={impactImg} imageAlt="Vegetable garden with a basket of fresh produce" title="Impact Analytics" subtitle="Every number below comes from your recorded consumption and completed donation events." actions={<><Button variant="outline" onClick={() => shareCard(im, factor)}><Share2 />My Impact image</Button><Button variant="outline" onClick={exportCsv}><Download />Download CSV</Button></>} />
       {DEMO_ENABLED && im.demoShare > 0 && <label className="mb-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={excludeDemo} onChange={(e) => setExcludeDemo(e.target.checked)} />Exclude demo data ({im.demoShare} of {im.total} saved events are demo)</label>}
 
       <section className="mb-6 rounded-2xl bg-forest p-6 text-primary-foreground sm:p-8">

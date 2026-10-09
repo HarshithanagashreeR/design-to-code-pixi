@@ -1,3 +1,4 @@
+import rescueImg from "@/assets/rescue.jpg";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -52,7 +53,7 @@ function Rescue() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Food Rescue" subtitle="Share surplus, claim what you can use. Status flows Available → Claimed → Pickup confirmed → Completed." actions={<Button onClick={() => setCreateOpen(true)}><Plus />List surplus food</Button>} />
+      <PageHeader eyebrow="Community sharing" image={rescueImg} imageAlt="Surplus food packed for sharing" title="Food Rescue" subtitle="Share surplus, claim what you can use. Status flows Available → Claimed → Pickup confirmed → Completed." actions={<Button onClick={() => setCreateOpen(true)}><Plus />List surplus food</Button>} />
       <Tabs key={judge.active ? judge.role + judge.step : "n"} defaultValue={!judge.active ? "browse" : judge.step === 5 ? "claims" : judge.role === "donor" ? "mine" : "browse"}>
         <TabsList><TabsTrigger value="browse">Browse ({browse.length})</TabsTrigger><TabsTrigger value="mine">My listings ({mine.length})</TabsTrigger><TabsTrigger value="claims">My claims ({myClaims.length})</TabsTrigger></TabsList>
 
