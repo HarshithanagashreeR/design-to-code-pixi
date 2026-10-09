@@ -2,7 +2,7 @@
 // Falls back to the Lovable AI Gateway when no Gemini key is configured.
 import { AiUnavailableError, callResponses } from "./ai-gateway";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
+export const GEMINI_MODEL = "gemini-flash-latest";
 
 type Msg = { role: string; content: string };
 
