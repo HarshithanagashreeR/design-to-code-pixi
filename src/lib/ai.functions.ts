@@ -167,10 +167,29 @@ export const askAssistant = createServerFn({ method: "POST" })
   });
 
 /* ---------------- Image / receipt scan ---------------- */
+const img = z.string().max(7_000_000).regex(/^data:image\/(png|jpeg|jpg|webp);base64,/, "Only PNG, JPEG or WebP images are accepted");
 const scanInput = z.object({
-  dataUrl: z.string().max(6_000_000).regex(/^data:image\/(png|jpeg|jpg|webp);base64,/, "Only PNG, JPEG or WebP images are accepted"),
+  images: z.array(img).min(1).max(4),
   kind: z.enum(["photo", "receipt"]),
+  focus: z.string().max(80).optional(),
 });
+
+export type ScanDate = { found: boolean; ambiguous: boolean; type: "expiry" | "best_before" | "use_by" | "mfg"; value: string | null; raw_text: string; confidence: number; calculated: boolean };
+export type ScanItem = { name: string; category: string; quantity: number; unit: string; confidence: number; printed_date: ScanDate; shelf_life_hint: { min_days: number; max_days: number; storage: string; source: "typical" } | null };
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function validIso(v: string | null) { if (!v || !ISO.test(v)) return null; const d = new Date(v + "T00:00:00Z"); return isNaN(+d) ? null : v; }
+/** Numeric dates like 05/06/25 where both parts are ≤12 and differ can't be resolved without the user. */
+function isAmbiguous(raw: string) {
+  const m = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/.exec(raw);
+  if (!m) return false;
+  const a = +m[1], b = +m[2];
+  return a <= 12 && b <= 12 && a !== b;
+}
+function addMonthsDays(iso: string, months: number, days: number) {
+  const d = new Date(iso + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + months); d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 export const scanFoodImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -178,24 +197,62 @@ export const scanFoodImage = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       const out = await callAi({
-        instructions: "Identify food items visible in the image (or listed on the grocery receipt). Return likely names, a category, estimated quantity and unit, and your confidence 0-1. Do NOT guess expiry dates. If nothing is food, return an empty list.",
+        instructions: [
+          "You read food photos and grocery receipts for an Indian kitchen inventory app.",
+          "Return each distinct food item with name, category, estimated quantity + unit and your confidence 0-1. Several images may show the same item (e.g. a shelf and a label close-up) — merge them.",
+          "printed_date: set found=true ONLY if a date is clearly legible printed on packaging. Copy the exact characters into raw_text. Indian labels are usually DD/MM/YYYY; interpret that way and give value as YYYY-MM-DD. If blurry, partial or unclear, found=false and value=null but still copy any visible raw_text.",
+          "If only a manufacture (MFG/PKD) date is printed, type='mfg', value = that MFG date, and fill shelf_life_months/shelf_life_days with the printed 'best before X months from manufacture' if legible, else 0.",
+          "Never invent a date. Never judge freshness or safety from appearance.",
+          "shelf_life_hint: a typical range in days for this item in its likely storage (general guidance only).",
+          "If nothing is food, return an empty list.",
+        ].join("\n"),
         input: [{ role: "user", content: [
-          { type: "input_text", text: data.kind === "receipt" ? "Extract food line items from this receipt." : "List the food items in this photo." },
-          { type: "input_image", image_url: data.dataUrl },
+          { type: "input_text", text: data.focus ? `This is a close-up of the label for "${data.focus}". Return just that item and read its printed date carefully.` : data.kind === "receipt" ? "Extract food line items from this receipt. Receipts have no expiry dates." : "List the food items in these photos." },
+          ...data.images.map((u) => ({ type: "input_image", image_url: u })),
         ] }],
         schema: { name: "scan", schema: {
           type: "object", additionalProperties: false, required: ["items"],
-          properties: { items: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "category", "quantity", "unit", "confidence"],
+          properties: { items: { type: "array", items: { type: "object", additionalProperties: false,
+            required: ["name", "category", "quantity", "unit", "confidence", "printed_date", "shelf_life_hint"],
             properties: {
               name: { type: "string" },
               category: { type: "string", enum: ["vegetables", "fruits", "dairy", "grains", "cooked", "bakery", "meat", "other"] },
               quantity: { type: "number" }, unit: { type: "string", enum: ["kg", "g", "l", "ml", "pcs", "servings", "pack"] }, confidence: { type: "number" },
+              printed_date: { type: "object", additionalProperties: false, required: ["found", "type", "value", "raw_text", "confidence", "shelf_life_months", "shelf_life_days"], properties: {
+                found: { type: "boolean" }, type: { type: "string", enum: ["expiry", "best_before", "use_by", "mfg"] },
+                value: { type: ["string", "null"] }, raw_text: { type: "string" }, confidence: { type: "number" },
+                shelf_life_months: { type: "number" }, shelf_life_days: { type: "number" },
+              } },
+              shelf_life_hint: { type: "object", additionalProperties: false, required: ["min_days", "max_days", "storage"], properties: {
+                min_days: { type: "number" }, max_days: { type: "number" }, storage: { type: "string", enum: ["fridge", "freezer", "pantry", "counter"] },
+              } },
             } } } },
         } },
       });
-      const parsed = JSON.parse(out) as { items: { name: string; category: string; quantity: number; unit: string; confidence: number }[] };
-      return { ok: true as const, items: parsed.items.filter((i) => i.name && i.quantity > 0).slice(0, 25), error: null };
+      const parsed = JSON.parse(out) as { items: any[] };
+      const items: ScanItem[] = (parsed.items ?? []).filter((i) => i?.name && i.quantity > 0).slice(0, 25).map((i) => {
+        const pd = i.printed_date ?? {};
+        const raw = String(pd.raw_text ?? "").slice(0, 120);
+        let value = validIso(pd.value ?? null);
+        let found = Boolean(pd.found) && value !== null;
+        const ambiguous = found && isAmbiguous(raw);
+        let calculated = false;
+        if (found && pd.type === "mfg") {
+          const mo = Number(pd.shelf_life_months) || 0, dy = Number(pd.shelf_life_days) || 0;
+          if (mo > 0 || dy > 0) { value = addMonthsDays(value!, mo, dy); calculated = true; }
+          else { found = false; value = null; } // an MFG date alone is not an expiry date
+        }
+        if (ambiguous) found = false;
+        const h = i.shelf_life_hint;
+        return {
+          name: String(i.name).slice(0, 80), category: i.category, quantity: i.quantity, unit: i.unit,
+          confidence: Math.max(0, Math.min(1, Number(i.confidence) || 0)),
+          printed_date: { found, ambiguous, type: pd.type ?? "expiry", value: found || ambiguous ? value : null, raw_text: raw, confidence: Math.max(0, Math.min(1, Number(pd.confidence) || 0)), calculated },
+          shelf_life_hint: h && h.max_days > 0 ? { min_days: Math.max(0, Math.round(h.min_days)), max_days: Math.round(h.max_days), storage: h.storage, source: "typical" as const } : null,
+        };
+      });
+      return { ok: true as const, items, error: null };
     } catch (e) {
-      return { ok: false as const, items: [], error: errMsg(e) };
+      return { ok: false as const, items: [] as ScanItem[], error: errMsg(e) };
     }
   });
