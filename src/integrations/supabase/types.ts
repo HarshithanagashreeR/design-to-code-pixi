@@ -14,13 +14,608 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      activity_events: {
+        Row: {
+          created_at: string
+          id: string
+          is_demo: boolean
+          message: string
+          meta: Json
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          message: string
+          meta?: Json
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          message?: string
+          meta?: Json
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      consumption_events: {
+        Row: {
+          before_expiry: boolean | null
+          category: string
+          food_item_id: string | null
+          id: string
+          is_demo: boolean
+          item_name: string
+          kg: number | null
+          occurred_at: string
+          outcome: string
+          quantity: number
+          unit: string
+          user_id: string
+          value: number | null
+        }
+        Insert: {
+          before_expiry?: boolean | null
+          category: string
+          food_item_id?: string | null
+          id?: string
+          is_demo?: boolean
+          item_name: string
+          kg?: number | null
+          occurred_at?: string
+          outcome: string
+          quantity: number
+          unit: string
+          user_id: string
+          value?: number | null
+        }
+        Update: {
+          before_expiry?: boolean | null
+          category?: string
+          food_item_id?: string | null
+          id?: string
+          is_demo?: boolean
+          item_name?: string
+          kg?: number | null
+          occurred_at?: string
+          outcome?: string
+          quantity?: number
+          unit?: string
+          user_id?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consumption_events_food_item_id_fkey"
+            columns: ["food_item_id"]
+            isOneToOne: false
+            referencedRelation: "food_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      donation_events: {
+        Row: {
+          category: string
+          claim_id: string
+          donor_id: string | null
+          id: string
+          is_demo: boolean
+          item_name: string
+          kg: number | null
+          listing_id: string
+          occurred_at: string
+          quantity: number
+          recipient_id: string | null
+          unit: string
+        }
+        Insert: {
+          category: string
+          claim_id: string
+          donor_id?: string | null
+          id?: string
+          is_demo?: boolean
+          item_name: string
+          kg?: number | null
+          listing_id: string
+          occurred_at?: string
+          quantity: number
+          recipient_id?: string | null
+          unit: string
+        }
+        Update: {
+          category?: string
+          claim_id?: string
+          donor_id?: string | null
+          id?: string
+          is_demo?: boolean
+          item_name?: string
+          kg?: number | null
+          listing_id?: string
+          occurred_at?: string
+          quantity?: number
+          recipient_id?: string | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "donation_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: true
+            referencedRelation: "rescue_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "donation_events_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "rescue_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      food_items: {
+        Row: {
+          category: string
+          created_at: string
+          daily_use: number | null
+          expiry_date: string | null
+          id: string
+          initial_quantity: number
+          is_demo: boolean
+          kg_per_unit: number | null
+          name: string
+          notes: string | null
+          price: number | null
+          purchase_date: string | null
+          quantity: number
+          status: string
+          storage: string
+          unit: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          daily_use?: number | null
+          expiry_date?: string | null
+          id?: string
+          initial_quantity: number
+          is_demo?: boolean
+          kg_per_unit?: number | null
+          name: string
+          notes?: string | null
+          price?: number | null
+          purchase_date?: string | null
+          quantity: number
+          status?: string
+          storage?: string
+          unit?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          daily_use?: number | null
+          expiry_date?: string | null
+          id?: string
+          initial_quantity?: number
+          is_demo?: boolean
+          kg_per_unit?: number | null
+          name?: string
+          notes?: string | null
+          price?: number | null
+          purchase_date?: string | null
+          quantity?: number
+          status?: string
+          storage?: string
+          unit?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string
+          household_size: number
+          id: string
+          persona: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string
+          household_size?: number
+          id: string
+          persona?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          household_size?: number
+          id?: string
+          persona?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recipes: {
+        Row: {
+          allergens: string[]
+          created_at: string
+          cuisine: string
+          description: string
+          diets: string[]
+          id: string
+          ingredients: Json
+          key_ingredients: string[]
+          minutes: number
+          servings: number
+          steps: Json
+          title: string
+        }
+        Insert: {
+          allergens?: string[]
+          created_at?: string
+          cuisine?: string
+          description: string
+          diets?: string[]
+          id?: string
+          ingredients: Json
+          key_ingredients: string[]
+          minutes: number
+          servings: number
+          steps: Json
+          title: string
+        }
+        Update: {
+          allergens?: string[]
+          created_at?: string
+          cuisine?: string
+          description?: string
+          diets?: string[]
+          id?: string
+          ingredients?: Json
+          key_ingredients?: string[]
+          minutes?: number
+          servings?: number
+          steps?: Json
+          title?: string
+        }
+        Relationships: []
+      }
+      rescue_claims: {
+        Row: {
+          claimant_id: string | null
+          claimant_label: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          listing_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          claimant_id?: string | null
+          claimant_label?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          listing_id: string
+          quantity: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          claimant_id?: string | null
+          claimant_label?: string | null
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          listing_id?: string
+          quantity?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rescue_claims_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "rescue_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rescue_listings: {
+        Row: {
+          allergens: string
+          category: string
+          contact_pref: string
+          created_at: string
+          description: string
+          donor_id: string | null
+          donor_name: string
+          food_item_id: string | null
+          id: string
+          is_demo: boolean
+          kg_per_unit: number | null
+          location: string
+          photo_url: string | null
+          pickup_deadline: string
+          pickup_instructions: string
+          prepared_at: string | null
+          quantity_available: number
+          quantity_total: number
+          status: string
+          storage_conditions: string
+          title: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          allergens?: string
+          category: string
+          contact_pref?: string
+          created_at?: string
+          description?: string
+          donor_id?: string | null
+          donor_name: string
+          food_item_id?: string | null
+          id?: string
+          is_demo?: boolean
+          kg_per_unit?: number | null
+          location: string
+          photo_url?: string | null
+          pickup_deadline: string
+          pickup_instructions?: string
+          prepared_at?: string | null
+          quantity_available: number
+          quantity_total: number
+          status?: string
+          storage_conditions?: string
+          title: string
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          allergens?: string
+          category?: string
+          contact_pref?: string
+          created_at?: string
+          description?: string
+          donor_id?: string | null
+          donor_name?: string
+          food_item_id?: string | null
+          id?: string
+          is_demo?: boolean
+          kg_per_unit?: number | null
+          location?: string
+          photo_url?: string | null
+          pickup_deadline?: string
+          pickup_instructions?: string
+          prepared_at?: string | null
+          quantity_available?: number
+          quantity_total?: number
+          status?: string
+          storage_conditions?: string
+          title?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rescue_listings_food_item_id_fkey"
+            columns: ["food_item_id"]
+            isOneToOne: false
+            referencedRelation: "food_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_recipes: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          source: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: string
+          source?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          source?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          allergies: string[]
+          dietary: string[]
+          emission_factor: number
+          notify_expiry: boolean
+          notify_rescue: boolean
+          risk_weights: Json
+          share_inventory_with_ai: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allergies?: string[]
+          dietary?: string[]
+          emission_factor?: number
+          notify_expiry?: boolean
+          notify_rescue?: boolean
+          risk_weights?: Json
+          share_inventory_with_ai?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allergies?: string[]
+          dietary?: string[]
+          emission_factor?: number
+          notify_expiry?: boolean
+          notify_rescue?: boolean
+          risk_weights?: Json
+          share_inventory_with_ai?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_manage_claim: {
+        Args: {
+          _c: Database["public"]["Tables"]["rescue_claims"]["Row"]
+          _l: Database["public"]["Tables"]["rescue_listings"]["Row"]
+        }
+        Returns: boolean
+      }
+      cancel_claim: {
+        Args: { _claim: string }
+        Returns: {
+          claimant_id: string | null
+          claimant_label: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          listing_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rescue_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      claim_listing: {
+        Args: { _listing: string; _qty: number }
+        Returns: {
+          claimant_id: string | null
+          claimant_label: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          listing_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rescue_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      clear_demo_workspace: { Args: never; Returns: undefined }
+      complete_claim: {
+        Args: { _claim: string }
+        Returns: {
+          claimant_id: string | null
+          claimant_label: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          listing_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rescue_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      confirm_pickup: {
+        Args: { _claim: string }
+        Returns: {
+          claimant_id: string | null
+          claimant_label: string | null
+          created_at: string
+          id: string
+          is_demo: boolean
+          listing_id: string
+          quantity: number
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rescue_claims"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_item_outcome: {
+        Args: { _item: string; _outcome: string; _qty: number }
+        Returns: {
+          category: string
+          created_at: string
+          daily_use: number | null
+          expiry_date: string | null
+          id: string
+          initial_quantity: number
+          is_demo: boolean
+          kg_per_unit: number | null
+          name: string
+          notes: string | null
+          price: number | null
+          purchase_date: string | null
+          quantity: number
+          status: string
+          storage: string
+          unit: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "food_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      reset_demo_workspace: { Args: never; Returns: undefined }
+      seed_demo_workspace: { Args: { _uid: string }; Returns: undefined }
+      to_kg: {
+        Args: { _per: number; _qty: number; _unit: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
