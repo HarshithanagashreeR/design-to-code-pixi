@@ -39,6 +39,10 @@
   --color-info: var(--info);
   --color-forest: var(--forest);
   --color-cream: var(--cream);
+  --color-on-dark: #FFFDF5;
+  --color-on-dark-muted: #E9F0E8;
+  --color-on-dark-soft: #DCE8DD;
+  --color-deep-forest: #0E3122;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

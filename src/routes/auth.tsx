@@ -55,39 +55,34 @@ const FEATURES = [
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-root grid min-h-screen bg-background text-foreground lg:grid-cols-[46fr_54fr]">
-      <div className="relative order-2 flex min-w-0 flex-col bg-[image:var(--hero-gradient)] px-5 py-6 sm:px-10 lg:order-1 lg:px-14 lg:py-10">
+      <div className="relative order-2 flex min-w-0 flex-col bg-[image:var(--hero-gradient)] px-5 py-6 sm:px-10 lg:order-1 lg:px-14 lg:py-8">
         <div className="flex items-center justify-between">
           <Link to="/" aria-label="WasteWise AI home"><Logo /></Link>
           <ThemeToggle />
         </div>
-        <div className="flex flex-1 items-center justify-center py-8">
-          <div className="w-full max-w-[440px] fade-up">
-            <h1 className="font-display text-4xl leading-[1.1] sm:text-[2.75rem]">A better future starts on your plate.</h1>
-            <p className="mt-3 text-muted-foreground">Turn everyday ingredients into meaningful environmental impact.</p>
-            <div className="mt-7 rounded-3xl border bg-card p-6 shadow-[var(--shadow-lift)] sm:p-8">{children}</div>
-            <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />Your kitchen data stays private to your account.</p>
+        <div className="flex flex-1 items-center justify-center py-6">
+          <div className="w-full max-w-[420px] fade-up">
+            <div className="rounded-2xl border bg-card p-6 shadow-[var(--shadow-lift)] sm:p-7">{children}</div>
+            <p className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5" />Your kitchen data stays private to your account.</p>
           </div>
         </div>
       </div>
-      <div className="relative order-1 h-48 overflow-hidden lg:order-2 lg:h-auto">
+      <div className="relative order-1 h-44 overflow-hidden bg-deep-forest lg:order-2 lg:h-auto">
         <img src={heroImg} alt="Overhead view of fresh greens, tomatoes, carrots, lemons, grains and pulses on a wooden table" className="absolute inset-0 h-full w-full object-cover" width={1280} height={1600} />
-        <div className="absolute inset-0 bg-gradient-to-br from-forest/70 via-forest/60 to-forest/95" />
-        <div className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-lime/25 blur-3xl" />
-        <Leaf aria-hidden className="float-slow pointer-events-none absolute right-10 top-10 hidden h-16 w-16 text-lime/50 lg:block" strokeWidth={1} />
-        <div className="absolute inset-0 hidden flex-col justify-end p-12 text-primary-foreground lg:flex xl:p-16">
+        <div className="absolute inset-0 bg-gradient-to-b from-deep-forest/60 via-deep-forest/75 to-deep-forest/95" />
+        <div className="absolute inset-0 hidden flex-col justify-end p-10 text-on-dark lg:flex xl:p-14">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime">Intelligence for a greener planet</p>
-          <h2 className="mt-4 max-w-xl font-display text-6xl leading-[1.04]">Waste less. Live greener. <span className="italic text-lime">Change more.</span></h2>
-          <p className="mt-5 max-w-md text-primary-foreground/80">Every surplus ingredient is an opportunity — to cook something good, to share with someone nearby, or simply to waste less.</p>
-          <ul className="mt-10 grid max-w-2xl grid-cols-3 gap-3">
+          <h2 className="mt-4 max-w-[34rem] font-display text-[clamp(2.5rem,4vw,3.75rem)] leading-[1.08] text-on-dark">Waste less. Live greener. <span className="italic text-lime">Change more.</span></h2>
+          <p className="mt-4 max-w-md leading-relaxed text-on-dark-muted">Scan your food, see what to use first, and turn surplus into meals or donations.</p>
+          <ul className="mt-8 grid max-w-2xl grid-cols-3 gap-3">
             {FEATURES.map(({ icon: I, t, d }) => (
-              <li key={t} className="rounded-2xl border border-primary-foreground/15 bg-forest/50 p-4 backdrop-blur-md">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/90 text-forest"><I className="h-4 w-4" /></span>
-                <p className="mt-3 text-sm font-semibold">{t}</p>
-                <p className="mt-1 text-xs text-primary-foreground/70">{d}</p>
+              <li key={t} className="rounded-xl border border-on-dark/15 bg-deep-forest/80 p-4 backdrop-blur-md">
+                <I className="h-5 w-5 text-lime" />
+                <p className="mt-2 text-sm font-semibold text-on-dark">{t}</p>
+                <p className="mt-1 text-xs leading-relaxed text-on-dark-soft">{d}</p>
               </li>
             ))}
           </ul>
-          <p className="mt-8 flex items-center gap-2 text-sm text-primary-foreground/70"><span className="h-1.5 w-1.5 rounded-full bg-lime" />Every ingredient has potential.</p>
         </div>
       </div>
     </div>
