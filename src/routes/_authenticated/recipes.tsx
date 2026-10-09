@@ -1,3 +1,4 @@
+import bannerImg from "@/assets/recipes-banner.jpg";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -57,7 +58,13 @@ function Recipes() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Recipe Assistant" subtitle="Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded." />
+      <div className="relative mb-6 overflow-hidden rounded-2xl border">
+        <img src={bannerImg} alt="Indian dal, paneer curry, rotis and spices on a stone table" width={1600} height={640} className="h-40 w-full object-cover object-right sm:h-48" />
+        <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-card via-card/85 to-transparent p-5 sm:p-8">
+          <h1 className="font-display text-2xl leading-tight sm:text-3xl">Recipe Assistant</h1>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded.</p>
+        </div>
+      </div>
       <Tabs defaultValue="generate">
         <TabsList><TabsTrigger value="generate">Generate</TabsTrigger><TabsTrigger value="saved">Saved ({saved.data?.length ?? 0})</TabsTrigger><TabsTrigger value="videos">My videos</TabsTrigger></TabsList>
         <TabsContent value="generate" className="mt-4">

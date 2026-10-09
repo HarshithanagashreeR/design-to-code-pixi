@@ -1,3 +1,4 @@
+import kitchenImg from "@/assets/kitchen-empty.jpg";
 import { ScanBarcodeButton } from "@/components/BarcodeScanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StartGuidedDemo } from "@/components/JudgeMode";
@@ -60,7 +61,7 @@ function Dashboard() {
       <PageHeader title={`${new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening"}${profile.data?.display_name ? `, ${profile.data.display_name.split(" ")[0]}` : ""}`} subtitle="Here's what needs attention in your kitchen today." actions={<><StartGuidedDemo /><ScanBarcodeButton /><ScanFoodButton variant="default" onManual={() => setOpen(true)} /></>} />
       {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
-      {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item. Risk scores, recipes and your impact will appear here." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
+      {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState image={kitchenImg} icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item. Risk scores, recipes and your impact will appear here." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
 
       {ranked.length > 0 && <section className="mb-5 flex flex-col gap-4 rounded-2xl bg-deep-forest p-5 text-on-dark sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="min-w-0">

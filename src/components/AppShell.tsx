@@ -94,9 +94,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function EmptyState({ icon: Icon, title, text, action }: { icon: React.ComponentType<{ className?: string }>; title: string; text: string; action?: React.ReactNode }) {
+export function EmptyState({ icon: Icon, title, text, action, image }: { icon: React.ComponentType<{ className?: string }>; title: string; text: string; action?: React.ReactNode; image?: string }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-12 text-center">
+    <div className="surface flex flex-col items-center overflow-hidden px-6 pb-12 text-center">
+      {image ? <img src={image} alt="" loading="lazy" width={1200} height={800} className="-mx-6 mb-6 h-40 w-[calc(100%+3rem)] max-w-none object-cover sm:h-52" /> : <div className="pt-12" />}
       <span className="grid h-12 w-12 place-items-center rounded-full bg-secondary text-primary"><Icon className="h-5 w-5" /></span>
       <h3 className="mt-4 font-semibold">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>
