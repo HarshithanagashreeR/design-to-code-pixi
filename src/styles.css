@@ -190,3 +190,15 @@
 @utility hero-bg {
   background-image: var(--hero-gradient);
 }
+
+/* Sign-in screens: premium deep-green dark theme, toggled via html[data-auth-theme] (set before paint) */
+html[data-auth-theme="dark"] .auth-root {
+  --background: #061B13; --foreground: #F7F7EF; --card: #103525; --card-foreground: #F7F7EF;
+  --popover: #103525; --popover-foreground: #F7F7EF; --primary: #B7F28B; --primary-foreground: #061B13;
+  --secondary: #0B281C; --secondary-foreground: #F7F7EF; --muted: #0B281C; --muted-foreground: #B6C9BA;
+  --accent: #174531; --accent-foreground: #F7F7EF; --border: #1D4532; --input: #24533D; --ring: #B7F28B;
+  --destructive: #F08A72; --sage: #8DB5A0; --forest: #061B13;
+}
+html[data-auth-theme="light"] .auth-root { --primary: #1F5E3B; --forest: #0B281C; --card: #FFFFFF; }
+.auth-root, .auth-root * { transition: background-color .3s ease, border-color .3s ease, color .3s ease; }
+@media (prefers-reduced-motion: reduce) { .auth-root, .auth-root * { transition: none !important; animation: none !important; } }

@@ -18,3 +18,4 @@
 - tsconfig relaxes index-signature/exactOptional strictness to keep form and Supabase row code readable.
 
 - Weekly meal plans are generated only in src/lib/plan.functions.ts (planWeek), which re-reads items server-side and validates every entry (no item past its expiry, no spoiled/allergen items) before replacing future planned rows — so AI output can never schedule unsafe food.
+- Barcode lookups go through src/lib/barcode.functions.ts (Open Food Facts + AI shelf-life estimate with a typical-by-category fallback); scanned barcode items save with expiry_source 'estimated' unless the user enters the printed date.

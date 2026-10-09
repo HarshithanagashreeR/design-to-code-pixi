@@ -1,3 +1,4 @@
+import { ScanBarcodeButton } from "@/components/BarcodeScanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ function Inventory() {
   return (
     <div className="fade-up">
       <PageHeader title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action."
-        actions={<><ScanFoodButton onManual={() => { setEdit(null); setFormOpen(true); }} /></>} />
+        actions={<><ScanBarcodeButton /><ScanFoodButton onManual={() => { setEdit(null); setFormOpen(true); }} /></>} />
 
       <div className="surface mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(5,auto)] lg:items-center">
         <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search inventory" placeholder="Search food…" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>

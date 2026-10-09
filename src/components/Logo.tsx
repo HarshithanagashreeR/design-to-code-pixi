@@ -6,7 +6,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
         <Leaf className="h-4 w-4" />
       </span>
-      {!compact && <span className="text-base font-extrabold tracking-tight">WasteWise<span className="text-primary"> AI</span></span>}
+      {!compact && <span className="text-base font-extrabold tracking-tight">FoodLoop<span className="text-primary"> AI</span></span>}
     </span>
   );
 }
