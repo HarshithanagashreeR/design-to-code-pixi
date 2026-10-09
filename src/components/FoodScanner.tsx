@@ -84,7 +84,7 @@ function FoodScanner({ onClose, onManual }: { onClose: () => void; onManual: () 
   const [rows, setRows] = useState<Row[] | null>(null);
   const [rescan, setRescan] = useState<number | null>(null); const [zoom, setZoom] = useState(2);
   const fileRef = useRef<HTMLInputElement>(null);
-  const showCamera = (rows === null || rescan !== null) && !doneRef.current;
+  const showCamera = rows === null || rescan !== null;
 
   useEffect(() => {
     if (!showCamera) { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; return; }
