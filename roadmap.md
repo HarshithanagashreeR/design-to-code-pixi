@@ -14,4 +14,6 @@
 - [x] Full audit: routes, CRUD, risk, recipes allergies, cook, claims, impact, CSV, no-key fallback, RLS, mobile, console, security scan
 - [x] Scan to Add: camera, multi-photo, label dates, confirmation, expiry_source
 - [ ] Scan → 'What can I make?' ideas + real YouTube videos (needs YOUTUBE_API_KEY)
+- [x] Photo-first adding: freshness check, spoilage block, learning from corrections, accuracy, "What should I cook?"
+- [ ] Browser-test scan cases (bhindi, mixed, blurry, moldy, non-food, no key)
 - [x] Real-data mode: delete demo rows, stop signup seeding, VITE_ENABLE_DEMO flag, empty states, verify zeros + isolation
