@@ -31,7 +31,7 @@ const sel = "h-9 rounded-md border border-input bg-card px-2 text-sm";
 const timeLeft = (d: string) => { const h = (new Date(d).getTime() - Date.now()) / 36e5; return h <= 0 ? "Deadline passed" : h < 24 ? `${Math.round(h)} h left` : `${Math.round(h / 24)} days left`; };
 
 function Rescue() {
-  const { donate } = Route.useSearch(); const navigate = useNavigate();
+  const { donate } = Route.useSearch(); const navigate = useNavigate(); const judge = useJudge();
   const listings = useListings(); const claims = useClaims(); const user = useUser();
   const [q, setQ] = useState(""); const [cat, setCat] = useState("all"); const [within, setWithin] = useState("all"); const [minQty, setMinQty] = useState("");
   const [claimFor, setClaimFor] = useState<Listing | null>(null); const [detail, setDetail] = useState<Listing | null>(null);
