@@ -43,11 +43,11 @@ function Landing() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-8 lg:grid-cols-[1fr_1.1fr] lg:pt-14">
           <div className="fade-up">
             <p className="mb-5 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">Save Food. Reduce Waste. Multiply Impact.</p>
-            <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">Snap your fridge. <span className="italic text-primary">Cook what's about to spoil.</span></h1>
-            <p className="mt-6 max-w-lg text-lg text-muted-foreground">Take a photo of your food. WasteWise AI sorts it, tells you what to cook first, and builds your week's meals around it.</p>
+            <h1 className="font-display text-5xl leading-[1.05] sm:text-6xl">Good food deserves <span className="italic text-primary">a better future.</span></h1>
+            <p className="mt-6 max-w-lg text-lg text-muted-foreground">WasteWise AI predicts which food is at risk of going to waste, recommends recipes that use it first, and helps you share surplus with people nearby.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link to="/auth">Start for free <ArrowRight /></Link></Button>
-              <Button asChild size="lg" variant="outline"><Link to="/auth">Sign in</Link></Button>
+              <Button asChild size="lg"><Link to="/auth">Start Saving Food <ArrowRight /></Link></Button>
+              <Button asChild size="lg" variant="outline"><a href="#how">Explore How It Works</a></Button>
             </div>
           </div>
           <div className="relative">
@@ -56,16 +56,17 @@ function Landing() {
               <p className="text-xs font-semibold text-muted-foreground">Cook today</p>
               <p className="mt-1 font-semibold">Palak dal · lunch</p>
               <p className="mt-1 text-xs text-muted-foreground">Palak expires soonest, so cook it first.</p>
+              <p className="mt-2 text-[10px] uppercase tracking-wider text-muted-foreground">Illustrative example</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-20">
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-6 px-5 py-20">
         <h2 className="font-display text-3xl sm:text-4xl">Three steps. Less waste.</h2>
         <ol className="mt-10 grid gap-5 md:grid-cols-3">
           {[[ScanLine, "Scan", "Point your camera at your food. Items, dates and freshness are read for you."], [CalendarDays, "Plan", "Get a 7-day cooking calendar that uses the most at-risk food first."], [CookingPot, "Cook", "Follow the recipe, tap “Mark cooked”, and your kitchen updates itself."]].map(([Icon, t, d], i) => { const I = Icon as typeof ScanLine; return (
-            <li key={t as string} className="surface relative p-6">
+            <li key={t as string} className="surface card-lift relative p-6">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-secondary text-primary"><I className="h-5 w-5" /></span>
               <p className="mt-5 text-xs font-semibold tabular-nums text-muted-foreground">Step {i + 1}</p>
               <h3 className="mt-1 font-display text-2xl">{t as string}</h3>
