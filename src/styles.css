@@ -57,7 +57,7 @@
 }
 
 :root {
-  --radius: 1rem;
+  --radius: 0.75rem;
   --background: #FAF7F0;
   --foreground: #1F2A24;
   --card: #FFFDF8;

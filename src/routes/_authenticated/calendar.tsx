@@ -89,10 +89,19 @@ function CalendarPage() {
           <div className="grid gap-3 lg:grid-cols-7">
             {days.map((d, i) => {
               const dayRows = rows.filter((r) => r.plan_date === d);
+              const active = (items.data ?? []).filter((it) => it.status === "active");
+              const expiring = active.filter((it) => it.expiry_date === d && (it as { visual_condition?: string | null }).visual_condition !== "visible_spoilage");
+              const throwOut = i === 0 ? active.filter((it) => (it.expiry_date && it.expiry_date < d) || (it as { visual_condition?: string | null }).visual_condition === "visible_spoilage") : [];
               const dt = new Date(d + "T00:00:00");
               return (
                 <section key={d} aria-label={dt.toDateString()} className="surface min-w-0 p-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id) moveTo(id, d); }}>
                   <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold"><span>{i === 0 ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" })}</span><span className="tabular-nums text-xs text-muted-foreground">{dt.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span></h2>
+                  {(throwOut.length > 0 || expiring.length > 0) && (
+                    <ul className="mb-2 space-y-1">
+                      {throwOut.map((it) => <li key={it.id} className="rounded-md bg-danger-soft px-2 py-1 text-[11px] font-semibold text-destructive">🗑 Throw out: {it.name}</li>)}
+                      {expiring.map((it) => <li key={it.id} className="rounded-md bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning-foreground">⏳ Shelf life ends: {it.name}</li>)}
+                    </ul>
+                  )}
                   {dayRows.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Free</p> : (
                     <ul className="space-y-2">{SLOTS.flatMap((s) => dayRows.filter((r) => r.meal_slot === s)).map((r) => (
                       <li key={r.id}>
