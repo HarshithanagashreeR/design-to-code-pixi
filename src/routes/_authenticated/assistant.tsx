@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Send, Loader2, Sparkles, BookOpen } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
+import { RecipeVideos } from "@/components/RecipeCards";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { askAssistant } from "@/lib/ai.functions";
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/assistant")({
   component: Assistant,
 });
 
-type Msg = { role: "user" | "assistant"; content: string; source?: "ai" | "fallback" };
+type Msg = { role: "user" | "assistant"; content: string; source?: "ai" | "fallback"; dishes?: string[]; ask?: string };
 type Action = { label: string; to: "/recipes" | "/rescue" | "/optimize" | "/inventory"; text: string };
 const ACTIONS: { keys: RegExp; a: Action }[] = [
   { keys: /recipe|cook|dinner|meal/i, a: { label: "Generate a recipe", to: "/recipes", text: "Open the Recipe Assistant to generate recipes from your at-risk items. Nothing changes until you confirm there." } },
@@ -43,7 +44,7 @@ function Assistant() {
     setMsgs(next); setText(""); setBusy(true); setErr(null);
     try {
       const r = await ask({ data: { messages: next.slice(-20).map(({ role, content }) => ({ role, content })) } });
-      setMsgs([...next, { role: "assistant", content: r.reply, source: r.source }]);
+      setMsgs([...next, { role: "assistant", content: r.reply, source: r.source, dishes: r.dishes, ask: c }]);
       if (r.aiError) setErr(r.aiError);
     } catch (e) { setErr(friendly(e)); setMsgs(next); } finally { setBusy(false); }
   }
@@ -62,6 +63,7 @@ function Assistant() {
               <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
                 {m.content}
                 {m.source && <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">{m.source === "ai" ? <><Sparkles className="h-3 w-3" />Live AI</> : <><BookOpen className="h-3 w-3" />Offline fallback</>}</p>}
+                {m.role === "assistant" && (m.dishes?.length ? m.dishes.map((d) => <RecipeVideos key={d} dish={d} />) : /recipe|cook|dinner|meal|make|dish/i.test(m.ask ?? "") ? <RecipeVideos dish={(m.ask ?? "").replace(/[?!.]+$/, "").slice(0, 90)} /> : null)}
                 {m.role === "assistant" && actionsFor(m.content).length > 0 && <div className="mt-3 flex flex-wrap gap-2">{actionsFor(m.content).map((a) => <Button key={a.label} size="sm" variant="outline" onClick={() => setPending(a)}>{a.label}</Button>)}</div>}
               </div>
             </div>
