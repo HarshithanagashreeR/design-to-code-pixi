@@ -67,10 +67,10 @@ function AuthPage() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen bg-muted/40 lg:grid-cols-2">
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12">
         <Link to="/" className="mb-10"><Logo /></Link>
-        <div className="mx-auto w-full max-w-sm fade-up">
+        <div className="mx-auto w-full max-w-md rounded-2xl border bg-card p-8 shadow-[var(--shadow-lift)] fade-up">
           <h1 className="font-display text-3xl">{mode === "signin" ? "Welcome back" : "Create your workspace"}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{mode === "signup" ? "Create your account and start scanning your food right away — no email confirmation needed." : "Sign in to pick up where you left off."}</p>
           <Button variant="outline" className="mt-6 w-full" onClick={google} type="button">Continue with Google</Button>
@@ -91,6 +91,14 @@ function AuthPage() {
       </div>
       <div className="relative hidden lg:block">
         <img src={heroImg} alt="Fresh produce and bread on a linen table" className="absolute inset-0 h-full w-full object-cover" width={1600} height={1104} />
+        <div className="absolute inset-0 bg-gradient-to-t from-forest/90 via-forest/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-12 text-primary-foreground">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-80">WasteWise AI · EcoBite AI</p>
+          <h2 className="mt-3 max-w-md font-display text-4xl leading-tight">Save Food. Reduce Waste. Multiply Impact.</h2>
+          <ul className="mt-6 grid max-w-md grid-cols-3 gap-3 text-sm">
+            {["Scan any food photo", "Shelf-life calendar", "Spoilage alerts"].map((t) => <li key={t} className="rounded-xl bg-background/15 px-3 py-2 font-semibold backdrop-blur">{t}</li>)}
+          </ul>
+        </div>
       </div>
     </div>
   );
