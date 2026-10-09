@@ -16,3 +16,5 @@
 - AI calls live in src/lib/ai.functions.ts (auth-required server functions) and always return a rule-based/curated fallback so the app works without AI.
 - Demo rows carry is_demo=true and are seeded per user by a signup trigger; reset/clear RPCs touch only demo rows.
 - tsconfig relaxes index-signature/exactOptional strictness to keep form and Supabase row code readable.
+
+- Weekly meal plans are generated only in src/lib/plan.functions.ts (planWeek), which re-reads items server-side and validates every entry (no item past its expiry, no spoiled/allergen items) before replacing future planned rows — so AI output can never schedule unsafe food.

@@ -17,3 +17,5 @@
 - [x] Photo-first adding: freshness check, spoilage block, learning from corrections, accuracy, "What should I cook?"
 - [ ] Browser-test scan cases (bhindi, mixed, blurry, moldy, non-food, no key)
 - [x] Real-data mode: delete demo rows, stop signup seeding, VITE_ENABLE_DEMO flag, empty states, verify zeros + isolation
+- [x] Auto-sort inventory (type + urgency) and 7-day cooking calendar (plan, cook, skip, reschedule, .ics, dashboard widget)
+- [x] Premium redesign: new palette + dark tokens, Inter/Fraunces, landing hero + Scan→Plan→Cook, mobile bottom nav with Scan button
