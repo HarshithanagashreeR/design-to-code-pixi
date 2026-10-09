@@ -19,11 +19,15 @@ The backend is Lovable Cloud (Postgres, Auth, Storage). Migrations are in `drizz
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` | browser | public backend connection |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server | backend connection inside server functions |
 | `GOOGLE_API_KEY` | server secret | your own Gemini key, used by all AI features |
+| `YOUTUBE_API_KEY` | server secret | optional; real recipe videos (falls back to a YouTube search link) |
+| `VITE_ENABLE_DEMO` | build flag | set to `true` to turn on Judge Mode (off by default) |
 | `LOVABLE_API_KEY` | server secret | Lovable AI Gateway, used when `GOOGLE_API_KEY` is missing |
 
 The browser code never contains secrets. AI calls go through authenticated server functions in `src/lib/ai.functions.ts`.
 
 ## Judge Mode
+
+Judge Mode is off by default. Set `VITE_ENABLE_DEMO=true` to show it. New accounts start with an empty workspace.
 
 1. Sign up or sign in, then open **Dashboard** and press **Start Guided Demo**.
 2. This loads a demo workspace for your account only. It includes 15 inventory items (4 are urgent, 1 has no expiry date), 30 days of history, your own demo listing with simulated recipients, and shared demo listings in every status. Every demo row is stored with `is_demo = true` and shows a "Demo" label.
