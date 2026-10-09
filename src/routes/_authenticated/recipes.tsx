@@ -59,7 +59,7 @@ function Recipes() {
     <div className="fade-up">
       <PageHeader title="Recipe Assistant" subtitle="Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded." />
       <Tabs defaultValue="generate">
-        <TabsList><TabsTrigger value="generate">Generate</TabsTrigger><TabsTrigger value="saved">Saved ({saved.data?.length ?? 0})</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="generate">Generate</TabsTrigger><TabsTrigger value="saved">Saved ({saved.data?.length ?? 0})</TabsTrigger><TabsTrigger value="videos">My videos</TabsTrigger></TabsList>
         <TabsContent value="generate" className="mt-4">
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <aside className="surface h-fit space-y-4 p-5">
@@ -100,9 +100,10 @@ function Recipes() {
             </section>
           </div>
         </TabsContent>
+        <TabsContent value="videos" className="mt-4"><MyVideos /></TabsContent>
         <TabsContent value="saved" className="mt-4">
           {(saved.data ?? []).length === 0 ? <EmptyState icon={Heart} title="No saved recipes yet" text="Save recipes you like to cook them again." /> :
-            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} />)}</div>}
+            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} videos />)}</div>}
         </TabsContent>
       </Tabs>
       <CookDialog recipe={cook} onClose={() => setCook(null)} />
