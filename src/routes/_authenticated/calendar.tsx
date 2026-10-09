@@ -43,7 +43,7 @@ function CalendarPage() {
   const gen = useServerFn(planWeek); const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<MealRow | null>(null); const [cook, setCook] = useState<{ row: MealRow; recipe: GeneratedRecipe } | null>(null);
   const today = localToday();
-  const [week, setWeek] = useState(0);
+  const [week, setWeek] = useState(0); const [day, setDay] = useState<string | null>(null);
   const weekDays = useMemo(() => { const dow = (new Date(today + "T00:00:00").getDay() + 6) % 7; const mon = addDays(today, week * 7 - dow); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }, [today, week]);
   const allRows = plan.data ?? [];
   const rows = allRows.filter((r) => r.plan_date >= today);
@@ -87,35 +87,49 @@ function CalendarPage() {
         </>} />
       {source && <p className="mb-4 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">{source === "ai" ? "Live AI" : "Offline fallback"}</p>}
 
-      <div className="mb-5 flex items-center gap-4">
+      <div className="mb-5 flex flex-wrap items-center gap-2 sm:gap-4">
         <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous week" onClick={() => setWeek((w) => w - 1)}><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="min-w-44 text-center font-medium tabular-nums">{fmtD(weekDays[0])} – {fmtD(weekDays[6])} {new Date(weekDays[6] + "T00:00:00").getFullYear()}</span>
+        <span className="min-w-0 flex-1 text-center sm:flex-none sm:min-w-44 font-medium tabular-nums">{fmtD(weekDays[0])} – {fmtD(weekDays[6])} {new Date(weekDays[6] + "T00:00:00").getFullYear()}</span>
         <Button variant="outline" size="icon" className="rounded-full" aria-label="Next week" onClick={() => setWeek((w) => w + 1)}><ChevronRight className="h-4 w-4" /></Button>
         {week !== 0 && <Button variant="ghost" size="sm" onClick={() => setWeek(0)}>This week</Button>}
       </div>
       {plan.isLoading ? <Skeleton className="h-[480px] rounded-2xl" /> : (
-        <div className="overflow-x-auto rounded-2xl border bg-card shadow-[var(--shadow-soft)]">
-          <div className="grid min-w-[900px] grid-cols-[110px_repeat(7,minmax(0,1fr))]">
+        <>
+        <div className="lg:hidden">
+          <div className="mb-3 grid grid-cols-7 gap-1">{weekDays.map((d) => <button key={d} onClick={() => setDay(d)} className={cn("min-w-0 rounded-lg border py-2 text-center text-xs", (day ?? today) === d ? "border-primary bg-primary text-primary-foreground" : d === today ? "bg-success-soft" : "bg-card")}><span className="block">{new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}</span><span className="block font-semibold">{new Date(d + "T00:00:00").getDate()}</span></button>)}</div>
+          {(() => { const d = weekDays.includes(day ?? "") ? day! : weekDays.includes(today) ? today : weekDays[0];
+            const exp = active.filter((it) => it.expiry_date === d && it.visual_condition !== "visible_spoilage");
+            return <div className="space-y-3">
+              {exp.map((it) => <p key={it.id} className="rounded-lg bg-warning-soft px-3 py-2 text-xs font-semibold text-warning-foreground">Shelf life ends: {it.name}</p>)}
+              {SLOTS.map((s) => { const cell = allRows.filter((r) => r.plan_date === d && r.meal_slot === s);
+                return <div key={s} className="surface p-3"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s}</p>
+                  {cell.map((r) => <button key={r.id} onClick={() => setOpen(r)} className={cn("mb-1.5 w-full min-w-0 rounded-lg border-l-4 p-2.5 text-left", SLOT_STYLE[r.meal_slot], r.status !== "planned" && "opacity-60")}><span className="block text-sm font-semibold">{r.dish_name}</span><span className="block truncate text-xs text-muted-foreground">{r.status !== "planned" ? r.status : `${r.recipe_json.minutes ?? 30} min · ${r.items_used.map((u) => u.name).join(", ")}`}</span></button>)}
+                  {cell.length === 0 && (d >= today ? <Link to="/recipes" className="flex h-9 items-center justify-center gap-1 rounded-lg border border-dashed text-sm text-muted-foreground"><Plus className="h-4 w-4" />Add a dish</Link> : <p className="text-sm text-muted-foreground">Nothing planned</p>)}
+                </div>; })}
+            </div>; })()}
+        </div>
+        <div className="hidden overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-soft)] lg:block">
+          <div className="grid grid-cols-[84px_repeat(7,minmax(0,1fr))]">
             <div className="border-b" />
             {weekDays.map((d) => <div key={d} className={cn("border-b border-l py-3 text-center text-sm font-medium", d === today && "bg-success-soft text-primary")}>{new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" })} {new Date(d + "T00:00:00").getDate()}</div>)}
             <div className="border-b p-3 text-xs font-semibold text-muted-foreground">Shelf life</div>
             {weekDays.map((d) => {
               const exp = active.filter((it) => it.expiry_date === d && it.visual_condition !== "visible_spoilage");
               const out = d === today ? active.filter((it) => (it.expiry_date && it.expiry_date < d) || it.visual_condition === "visible_spoilage") : [];
-              return <div key={d} className={cn("space-y-1 border-b border-l p-1.5", d === today && "bg-success-soft/40")}>
+              return <div key={d} className={cn("min-w-0 space-y-1 border-b border-l p-1", d === today && "bg-success-soft/40")}>
                 {out.map((it) => <p key={it.id} className="truncate rounded bg-danger-soft px-1.5 py-0.5 text-[11px] font-semibold text-destructive" title={it.name}>Throw out: {it.name}</p>)}
                 {exp.map((it) => <p key={it.id} className="truncate rounded bg-warning-soft px-1.5 py-0.5 text-[11px] font-semibold text-warning-foreground" title={it.name}>Ends: {it.name}</p>)}
               </div>;
             })}
             {SLOTS.map((s) => <Fragment key={s}>
-              <div className="border-b p-3 text-sm capitalize">{s}</div>
+              <div className="border-b p-2 text-xs font-medium capitalize xl:p-3 xl:text-sm">{s}</div>
               {weekDays.map((d) => {
                 const cell = allRows.filter((r) => r.plan_date === d && r.meal_slot === s);
-                return <div key={d} className={cn("min-h-28 space-y-1.5 border-b border-l p-1.5", d === today && "bg-success-soft/40")}
+                return <div key={d} className={cn("min-h-24 min-w-0 space-y-1.5 border-b border-l p-1", d === today && "bg-success-soft/40")}
                   onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const id = e.dataTransfer.getData("text/plain"); if (id && d >= today) moveTo(id, d); }}>
                   {cell.map((r) => <button key={r.id} draggable={r.status === "planned"} onDragStart={(e) => e.dataTransfer.setData("text/plain", r.id)} onClick={() => setOpen(r)}
                     className={cn("w-full rounded-lg border-l-4 p-2 text-left transition hover:shadow-[var(--shadow-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", SLOT_STYLE[r.meal_slot], r.status !== "planned" && "opacity-60")}>
-                    <span className={cn("block text-xs font-semibold leading-snug", r.status === "skipped" && "line-through")}>{r.dish_name}</span>
+                    <span className={cn("block break-words text-xs font-semibold leading-snug line-clamp-3", r.status === "skipped" && "line-through")}>{r.dish_name}</span>
                     <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{r.status !== "planned" ? r.status : r.items_used.map((u) => u.name).join(", ")}</span>
                   </button>)}
                   {cell.length === 0 && d >= today && <Link to="/recipes" aria-label={`Add ${s} on ${d}`} className="grid h-8 place-items-center rounded text-muted-foreground/60 hover:bg-muted hover:text-foreground"><Plus className="h-4 w-4" /></Link>}
@@ -124,6 +138,7 @@ function CalendarPage() {
             </Fragment>)}
           </div>
         </div>
+        </>
       )}
       <section className="surface mt-6 p-5">
         <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="h-4 w-4 text-primary" />Ingredients needed for upcoming meals</h2>
