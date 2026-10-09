@@ -113,6 +113,72 @@ export type Database = {
         }
         Relationships: []
       }
+      centre_donations: {
+        Row: {
+          accepted: boolean | null
+          allergens: string
+          category: string
+          centre: Json
+          consume_by: string | null
+          contacted_at: string | null
+          created_at: string
+          delivery_at: string | null
+          food_name: string
+          id: string
+          location_label: string
+          notes: string
+          prepared_at: string | null
+          quantity: number
+          status: string
+          storage: string
+          unit: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accepted?: boolean | null
+          allergens?: string
+          category: string
+          centre?: Json
+          consume_by?: string | null
+          contacted_at?: string | null
+          created_at?: string
+          delivery_at?: string | null
+          food_name: string
+          id?: string
+          location_label?: string
+          notes?: string
+          prepared_at?: string | null
+          quantity: number
+          status?: string
+          storage?: string
+          unit: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accepted?: boolean | null
+          allergens?: string
+          category?: string
+          centre?: Json
+          consume_by?: string | null
+          contacted_at?: string | null
+          created_at?: string
+          delivery_at?: string | null
+          food_name?: string
+          id?: string
+          location_label?: string
+          notes?: string
+          prepared_at?: string | null
+          quantity?: number
+          status?: string
+          storage?: string
+          unit?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       consumption_events: {
         Row: {
           before_expiry: boolean | null
