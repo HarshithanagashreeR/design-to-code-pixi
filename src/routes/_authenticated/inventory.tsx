@@ -3,7 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Search, Pencil, Trash2, Utensils, Ban, HandHeart, ScanLine, Refrigerator, ChevronDown, Loader2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Utensils, Ban, HandHeart, ScanLine, Refrigerator, ChevronDown, Loader2, MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader, EmptyState, DemoBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,17 +55,21 @@ function Inventory() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action."
-        actions={<><ScanBarcodeButton /><ScanFoodButton onManual={() => { setEdit(null); setFormOpen(true); }} /></>} />
+      <PageHeader title="Smart Inventory" subtitle="Every item gets a transparent waste-risk score and a recommended action." />
 
-      <div className="surface mb-5 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(5,auto)] lg:items-center">
-        <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search inventory" placeholder="Search food…" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <select aria-label="Category" className={sel} value={cat} onChange={(e) => setCat(e.target.value)}><option value="all">All categories</option>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select>
-        <select aria-label="Storage" className={sel} value={store} onChange={(e) => setStore(e.target.value)}><option value="all">All storage</option>{STORAGE.map((c) => <option key={c} value={c}>{c}</option>)}</select>
-        <select aria-label="Risk level" className={sel} value={risk} onChange={(e) => setRisk(e.target.value)}><option value="all">All risk levels</option>{(["Expired", "Urgent", "Use Soon", "Fresh", "Unknown"] as RiskStatus[]).map((c) => <option key={c}>{c}</option>)}</select>
-        <select aria-label="Sort" className={sel} value={sort} onChange={(e) => setSort(e.target.value)}><option value="risk">Sort: risk</option><option value="expiry">Sort: expiry</option><option value="name">Sort: name</option></select>
-        <select aria-label="Group" className={sel} value={group} onChange={(e) => setGroup(e.target.value)}><option value="urgency">Group: urgency</option><option value="type">Group: type</option><option value="none">No grouping</option><option value="category">Group: category</option><option value="storage">Group: storage</option></select>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2 lg:col-span-6"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Show consumed, donated & discarded items</label>
+      <div className="surface mb-5 space-y-3 p-3 sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search inventory" placeholder="Search food…" className="h-10 pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="flex flex-wrap gap-2"><ScanBarcodeButton /><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /></div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <select aria-label="Category" className={sel} value={cat} onChange={(e) => setCat(e.target.value)}><option value="all">All categories</option>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select>
+          <select aria-label="Storage" className={sel} value={store} onChange={(e) => setStore(e.target.value)}><option value="all">All storage</option>{STORAGE.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+          <select aria-label="Risk level" className={sel} value={risk} onChange={(e) => setRisk(e.target.value)}><option value="all">All risk levels</option>{(["Expired", "Urgent", "Use Soon", "Fresh", "Unknown"] as RiskStatus[]).map((c) => <option key={c}>{c}</option>)}</select>
+          <select aria-label="Sort" className={sel} value={sort} onChange={(e) => setSort(e.target.value)}><option value="risk">Sort: risk</option><option value="expiry">Sort: expiry</option><option value="name">Sort: name</option></select>
+          <select aria-label="Group" className={sel} value={group} onChange={(e) => setGroup(e.target.value)}><option value="urgency">Group: urgency</option><option value="type">Group: type</option><option value="none">No grouping</option><option value="category">Group: category</option><option value="storage">Group: storage</option></select>
+          <label className="col-span-2 flex items-center gap-2 text-sm text-muted-foreground sm:ml-auto"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Show finished items</label>
+        </div>
       </div>
 
       {items.isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
@@ -115,13 +120,19 @@ function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: 
             </div>
           )}
         </div>
-        <div className="flex flex-wrap gap-1.5 sm:justify-end">
+        <div className="flex items-center gap-1.5 sm:justify-end">
           {active && <Button size="sm" variant="secondary" onClick={() => onOutcome("consumed")}><Utensils />Used</Button>}
-          {active && r.donationEligible && <Button size="sm" variant="outline" asChild><Link to="/rescue" search={{ donate: item.id }}><HandHeart />Donate</Link></Button>}
-          {active && <Button size="sm" variant="outline" onClick={() => onOutcome("donated")} title="Gave it away outside the app">Gave away</Button>}
-          {active && <Button size="sm" variant="ghost" onClick={() => onOutcome("discarded")} aria-label="Mark discarded"><Ban /></Button>}
-          <Button size="sm" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil /></Button>
-          <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 /></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button size="sm" variant="ghost" aria-label={`More actions for ${item.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {active && r.donationEligible && <DropdownMenuItem asChild><Link to="/rescue" search={{ donate: item.id }}><HandHeart />Donate via Rescue</Link></DropdownMenuItem>}
+              {active && <DropdownMenuItem onSelect={() => onOutcome("donated")}><HandHeart />Gave away</DropdownMenuItem>}
+              {active && <DropdownMenuItem onSelect={() => onOutcome("discarded")}><Ban />Mark discarded</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={onEdit}><Pencil />Edit</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 />Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </li>
