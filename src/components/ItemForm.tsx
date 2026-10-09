@@ -48,7 +48,7 @@ export function ItemForm({ open, onOpenChange, item, draft }: { open: boolean; o
     e.preventDefault();
     const parsed = schema.safeParse({
       name: f.name, category: f.category, quantity: f.quantity === "" ? undefined : Number(f.quantity), unit: f.unit,
-      kg_per_unit: num(f.kg_per_unit), purchase_date: f.purchase_date || null, expiry_date: f.expiry_date || null,
+      kg_per_unit: num(f.kg_per_unit), purchase_date: f.purchase_date || null, expiry_date: f.expiry_date || null, ...((f.expiry_date || "") !== (item?.expiry_date ?? "") ? { expiry_source: "manual" as const } : {}),
       storage: f.storage, price: num(f.price), daily_use: num(f.daily_use), notes: f.notes || null,
     });
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
