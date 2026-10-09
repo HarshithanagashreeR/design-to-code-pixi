@@ -1,3 +1,4 @@
+import bannerImg from "@/assets/recipes-banner.jpg";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +15,7 @@ import { RiskBadge } from "@/components/RiskBadge";
 import { useItems, usePrefs, useSavedRecipes, supabase, uid } from "@/lib/api";
 import { rankItems, prefsWeights, fmtQty } from "@/lib/domain";
 import { generateRecipes, type GeneratedRecipe } from "@/lib/ai.functions";
-import { RecipeCard, CookDialog } from "@/components/RecipeCards";
+import { RecipeCard, CookDialog, MyVideos } from "@/components/RecipeCards";
 
 export const Route = createFileRoute("/_authenticated/recipes")({
   head: () => ({ meta: [{ title: "Recipe Assistant — WasteWise AI" }, { name: "description", content: "Recipes from your inventory that use at-risk food first." }, { property: "og:title", content: "Recipe Assistant — WasteWise AI" }, { property: "og:description", content: "Recipes from your inventory that use at-risk food first." }] }),
@@ -57,9 +58,15 @@ function Recipes() {
 
   return (
     <div className="fade-up">
-      <PageHeader title="Recipe Assistant" subtitle="Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded." />
+      <div className="relative mb-6 overflow-hidden rounded-2xl border">
+        <img src={bannerImg} alt="Indian dal, paneer curry, rotis and spices on a stone table" width={1600} height={640} className="h-40 w-full object-cover object-right sm:h-48" />
+        <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-card via-card/85 to-transparent p-5 sm:p-8">
+          <h1 className="font-display text-2xl leading-tight sm:text-3xl">Recipe Assistant</h1>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">Cook with what you have. At-risk ingredients come first; expired items and your allergens are always excluded.</p>
+        </div>
+      </div>
       <Tabs defaultValue="generate">
-        <TabsList><TabsTrigger value="generate">Generate</TabsTrigger><TabsTrigger value="saved">Saved ({saved.data?.length ?? 0})</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="generate">Generate</TabsTrigger><TabsTrigger value="saved">Saved ({saved.data?.length ?? 0})</TabsTrigger><TabsTrigger value="videos">My videos</TabsTrigger></TabsList>
         <TabsContent value="generate" className="mt-4">
           <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
             <aside className="surface h-fit space-y-4 p-5">
@@ -100,9 +107,10 @@ function Recipes() {
             </section>
           </div>
         </TabsContent>
+        <TabsContent value="videos" className="mt-4"><MyVideos /></TabsContent>
         <TabsContent value="saved" className="mt-4">
           {(saved.data ?? []).length === 0 ? <EmptyState icon={Heart} title="No saved recipes yet" text="Save recipes you like to cook them again." /> :
-            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} />)}</div>}
+            <div className="space-y-4">{saved.data!.map((s) => <RecipeCard key={s.id} r={s.data as unknown as GeneratedRecipe} onCook={() => setCook(s.data as unknown as GeneratedRecipe)} onRemove={() => unsave(s.id)} videos />)}</div>}
         </TabsContent>
       </Tabs>
       <CookDialog recipe={cook} onClose={() => setCook(null)} />

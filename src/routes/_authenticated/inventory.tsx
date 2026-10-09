@@ -1,3 +1,4 @@
+import kitchenImg from "@/assets/kitchen-empty.jpg";
 import { ScanBarcodeButton } from "@/components/BarcodeScanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -74,7 +75,7 @@ function Inventory() {
 
       {items.isLoading ? <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
         : items.error ? <p className="text-destructive">Couldn't load inventory: {items.error.message}</p>
-        : rows.length === 0 ? <EmptyState icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Scan a photo of your food to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><button type="button" className="self-center text-xs text-muted-foreground underline" onClick={() => { setEdit(null); setFormOpen(true); }}>Can't detect it? Add by name</button></div>} />
+        : rows.length === 0 ? <EmptyState image={(items.data ?? []).length ? undefined : kitchenImg} icon={Refrigerator} title={(items.data ?? []).length ? "No items match these filters" : "Your inventory is empty"} text="Scan a photo of your food to start tracking waste risk." action={(items.data ?? []).length ? undefined : <div className="flex flex-wrap justify-center gap-2"><ScanFoodButton variant="default" onManual={() => { setEdit(null); setFormOpen(true); }} /><button type="button" className="self-center text-xs text-muted-foreground underline" onClick={() => { setEdit(null); setFormOpen(true); }}>Can't detect it? Add by name</button></div>} />
         : groups.map(([g, list]) => (
           <section key={g} className="mb-5">
             {group !== "none" && <h2 className={`mb-3 flex items-center gap-2 border-l-4 pl-3 text-sm font-bold ${GROUP_TONE[g] ?? "border-l-sage"}`}>{g}<span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{list.length}</span>{g === "Discard" && <span className="text-xs font-normal normal-case text-destructive">Expired or visibly spoiled — never scheduled</span>}</h2>}

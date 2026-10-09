@@ -10,7 +10,7 @@ import { useItems, supabase } from "@/lib/api";
 import { fmtQty } from "@/lib/domain";
 import type { GeneratedRecipe } from "@/lib/ai.functions";
 import { findRecipeVideos, type RecipeVideo } from "@/lib/videos.functions";
-import { startCookingVideo, checkCookingVideo } from "@/lib/cooking-video.functions";
+import { startCookingVideo, checkCookingVideo, listMyVideos } from "@/lib/cooking-video.functions";
 import { Sparkles } from "lucide-react";
 
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
@@ -46,7 +46,7 @@ export function RecipeVideos({ dish }: { dish: string }) {
   );
 }
 
-/** Original AI-generated video (Veo). Never substitutes YouTube or images; only shows a video once the provider confirms success. */
+/** Original AI-generated video . Never substitutes YouTube or images; only shows a video once the provider confirms success. */
 export function AiCookingVideo({ r }: { r: GeneratedRecipe }) {
   const start = useServerFn(startCookingVideo); const check = useServerFn(checkCookingVideo);
   const [st, setSt] = useState<"idle" | "pending" | "done" | "failed" | "unconfigured">("idle");
@@ -64,7 +64,7 @@ export function AiCookingVideo({ r }: { r: GeneratedRecipe }) {
   return (
     <div className="mt-4 border-t pt-4">
       <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />AI-generated cooking video</p>
-      {st === "idle" && <div className="flex flex-wrap items-center gap-3"><Button size="sm" onClick={() => go()}><Sparkles />Generate video</Button><span className="text-xs text-muted-foreground">Takes 1–3 minutes and uses your Google API credits.</span></div>}
+      {st === "idle" && <div className="flex flex-wrap items-center gap-3"><Button size="sm" onClick={() => go()}><Sparkles />Generate video</Button><span className="text-xs text-muted-foreground">Takes 1–3 minutes and uses AI credits. You can find it later under "My videos".</span></div>}
       {st === "pending" && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Generating your video — keep reading the recipe, it will appear here.</p>}
       {st === "done" && url && <div><video src={url} controls playsInline className="aspect-video w-full rounded-lg bg-muted" /><p className="mt-1 text-[11px] text-muted-foreground">Original AI-generated video — illustrative, may not match every step exactly.</p></div>}
       {st === "unconfigured" && <p className="text-sm text-muted-foreground">{err}</p>}
@@ -126,5 +126,20 @@ export function CookDialog({ recipe, onClose, onDone }: { recipe: GeneratedRecip
         <DialogFooter><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={go} disabled={busy || linked.length === 0}>Update inventory</Button></DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function MyVideos() {
+  const list = useServerFn(listMyVideos);
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof listMyVideos>> | null>(null);
+  useEffect(() => { list().then(setRows).catch(() => setRows([])); }, [list]);
+  if (!rows) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading your videos…</p>;
+  if (!rows.length) return <p className="surface p-6 text-center text-sm text-muted-foreground">No AI videos yet. Generate a recipe and press "Generate video".</p>;
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{rows.map((v) => (
+      <article key={v.id} className="surface min-w-0 overflow-hidden">
+        {v.url ? <video src={v.url} controls playsInline preload="metadata" className="aspect-video w-full bg-muted" /> : <div className="grid aspect-video place-items-center bg-muted px-4 text-center text-sm text-muted-foreground">{v.status === "pending" ? "Still generating — open the recipe again to check." : `Failed: ${v.error ?? "unknown error"}`}</div>}
+        <div className="p-3"><p className="truncate font-semibold">{v.dish}</p><p className="text-xs text-muted-foreground">AI-generated cooking video · {new Date(v.created_at).toLocaleDateString()}</p></div>
+      </article>))}</div>
   );
 }

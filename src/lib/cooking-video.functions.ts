@@ -36,10 +36,37 @@ function veo(): VideoProvider {
   };
 }
 
+const GW = "https://ai.gateway.lovable.dev/v1/videos";
+function lovableOmni(): VideoProvider {
+  const key = () => process.env["LOVABLE_API_KEY"] ?? "";
+  const model = "google/gemini-omni-1.1-flash";
+  const h = () => ({ Authorization: `Bearer ${key()}`, "Content-Type": "application/json" });
+  return {
+    name: "lovable", model, configured: () => !!key(),
+    async start(prompt) {
+      const r = await fetch(GW, { method: "POST", headers: h(), body: JSON.stringify({ model, input: prompt, response_format: { type: "video", resolution: "720p", duration: "8s", aspect_ratio: "16:9" } }) });
+      const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string; error?: { message?: string } };
+      if (r.status === 402) throw new Error("Out of AI credits — add credits to keep generating videos.");
+      if (!r.ok || !j.id) throw new Error(j.message ?? j.error?.message ?? `Video service error ${r.status}`);
+      return j.id;
+    },
+    async poll(id) {
+      const r = await fetch(`${GW}/${encodeURIComponent(id)}`, { headers: h() });
+      const j = (await r.json().catch(() => ({}))) as { status?: string; message?: string; error?: { message?: string } };
+      if (!r.ok) return r.status === 429 || r.status >= 500 ? { done: false } : { done: true, error: j.message ?? `Status ${r.status}` };
+      if (j.status === "failed") return { done: true, error: j.error?.message ?? "Generation failed" };
+      if (j.status !== "completed") return { done: false };
+      return { done: true, download: async () => { const v = await fetch(`${GW}/${encodeURIComponent(id)}/content`, { headers: { Authorization: `Bearer ${key()}` } }); if (!v.ok) throw new Error(`Download failed ${v.status}`); return v.arrayBuffer(); } };
+    },
+  };
+}
+/** Default: Lovable AI video. Set VIDEO_PROVIDER=veo to use your own Google key instead. */
+const provider = (name?: string) => ((name ?? process.env["VIDEO_PROVIDER"]) === "veo" ? veo() : lovableOmni());
+
 const keyOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function buildPrompt(d: { dish: string; ingredients: string[]; steps: string[] }) {
-  return `A realistic, original 8-second home cooking video of Indian dish "${d.dish}". Natural kitchen lighting, close-up overhead and side shots, coherent continuous motion, hands preparing food. Scenes: 1) fresh ingredients laid out: ${d.ingredients.slice(0, 8).join(", ")}. 2) ${d.steps.slice(0, 3).join(" 3) ")}. 4) the finished ${d.dish} plated and steaming. No text overlays, no logos, no people's faces.`;
+  return `A realistic, original 8-second home cooking video in a single continuous flow of Indian dish "${d.dish}". Natural kitchen lighting, close-up overhead and side shots, coherent continuous motion, hands preparing food. Scenes: 1) fresh ingredients laid out: ${d.ingredients.slice(0, 8).join(", ")}. 2) ${d.steps.slice(0, 3).join(" 3) ")}. 4) the finished ${d.dish} plated and steaming. No text overlays, no logos, no faces, no dialogue. Audio: gentle sizzling and soft kitchen ambience.`;
 }
 
 async function signed(path: string) {
@@ -52,8 +79,8 @@ export const startCookingVideo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ dish: z.string().trim().min(2).max(100), ingredients: z.array(z.string().max(80)).max(30), steps: z.array(z.string().max(400)).max(20), force: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    const p = veo();
-    if (!p.configured()) return { status: "unconfigured" as const, id: null, url: null, error: "No video provider is set up. Add a Google API key with Veo access (GOOGLE_API_KEY)." };
+    const p = provider();
+    if (!p.configured()) return { status: "unconfigured" as const, id: null, url: null, error: "No video provider is set up." };
     const dk = keyOf(data.dish);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (!data.force) {
@@ -83,7 +110,7 @@ export const checkCookingVideo = createServerFn({ method: "POST" })
     if (row.status === "failed") return { status: "failed" as const, url: null, error: row.error };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
-      const r = await veo().poll(row.operation_name!);
+      const r = await provider(row.provider === "veo" ? "veo" : "lovable").poll(row.operation_name!);
       if (!r.done) return { status: "pending" as const, url: null, error: null };
       if (r.error || !r.download) {
         await supabaseAdmin.from("ai_videos").update({ status: "failed", error: r.error ?? "Failed", updated_at: new Date().toISOString() }).eq("id", row.id);
@@ -99,4 +126,11 @@ export const checkCookingVideo = createServerFn({ method: "POST" })
       console.error("[veo poll]", e);
       return { status: "pending" as const, url: null, error: (e as Error).message };
     }
+  });
+
+export const listMyVideos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase.from("ai_videos").select("id,dish,status,storage_path,error,created_at").order("created_at", { ascending: false }).limit(30);
+    return Promise.all((data ?? []).map(async (v) => ({ id: v.id, dish: v.dish, status: v.status, error: v.error, created_at: v.created_at, url: v.status === "done" && v.storage_path ? await signed(v.storage_path) : null })));
   });
