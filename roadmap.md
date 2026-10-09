@@ -11,4 +11,4 @@
 - [x] Impact: ₹ saved card, donated off-platform card, methodology from app_config, shareable image card; dashboard check
 - [x] Assistant: Live AI/Offline tags, suggested-action buttons with confirm, rate-limit messages
 - [x] Final: scan confirmation table + shelf-life hints, Judge Mode, README
-- [ ] Full audit: routes, CRUD, risk, recipes allergies, cook, claims, impact, CSV, no-key fallback, RLS, mobile, console, security scan
+- [x] Full audit: routes, CRUD, risk, recipes allergies, cook, claims, impact, CSV, no-key fallback, RLS, mobile, console, security scan

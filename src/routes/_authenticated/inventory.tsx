@@ -114,7 +114,7 @@ function ItemRow({ item, r, onEdit, onOutcome, onDelete }: { item: FoodItem; r: 
         <div className="flex flex-wrap gap-1.5 sm:justify-end">
           {active && <Button size="sm" variant="secondary" onClick={() => onOutcome("consumed")}><Utensils />Used</Button>}
           {active && r.donationEligible && <Button size="sm" variant="outline" asChild><Link to="/rescue" search={{ donate: item.id }}><HandHeart />Donate</Link></Button>}
-          {active && <Button size="sm" variant="outline" onClick={() => onOutcome("donated")}>Donated</Button>}
+          {active && <Button size="sm" variant="outline" onClick={() => onOutcome("donated")} title="Gave it away outside the app">Gave away</Button>}
           {active && <Button size="sm" variant="ghost" onClick={() => onOutcome("discarded")} aria-label="Mark discarded"><Ban /></Button>}
           <Button size="sm" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil /></Button>
           <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 /></Button>
