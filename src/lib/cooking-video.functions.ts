@@ -19,6 +19,7 @@ function veo(): VideoProvider {
     async start(prompt) {
       const r = await fetch(`${BASE}/models/${model}:predictLongRunning`, { method: "POST", headers: { "x-goog-api-key": key(), "Content-Type": "application/json" }, body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio: "16:9" } }) });
       const j = (await r.json()) as { name?: string; error?: { message?: string } };
+      if (r.status === 429) throw new Error("Your Google API key has no video quota left (Veo needs a paid Google AI plan with billing on).");
       if (!r.ok || !j.name) throw new Error(j.error?.message ?? `Video provider error ${r.status}`);
       return j.name;
     },
