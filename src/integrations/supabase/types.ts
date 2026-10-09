@@ -204,6 +204,8 @@ export type Database = {
           unit: string
           updated_at: string
           user_id: string
+          visual_condition: string
+          visual_observations: string[]
         }
         Insert: {
           category?: string
@@ -227,6 +229,8 @@ export type Database = {
           unit?: string
           updated_at?: string
           user_id: string
+          visual_condition?: string
+          visual_observations?: string[]
         }
         Update: {
           category?: string
@@ -250,6 +254,8 @@ export type Database = {
           unit?: string
           updated_at?: string
           user_id?: string
+          visual_condition?: string
+          visual_observations?: string[]
         }
         Relationships: []
       }
@@ -482,6 +488,57 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_corrections: {
+        Row: {
+          corrected_name: string
+          created_at: string
+          detected_name: string
+          field: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          corrected_name: string
+          created_at?: string
+          detected_name: string
+          field: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          corrected_name?: string
+          created_at?: string
+          detected_name?: string
+          field?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      scan_detections: {
+        Row: {
+          created_at: string
+          detected_name: string
+          edited: boolean
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detected_name: string
+          edited: boolean
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detected_name?: string
+          edited?: boolean
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           allergies: string[]
@@ -651,6 +708,10 @@ export type Database = {
         }
       }
       cook_recipe: { Args: { _lines: Json; _title: string }; Returns: number }
+      discard_spoiled_scan: {
+        Args: { _category: string; _name: string; _qty: number; _unit: string }
+        Returns: undefined
+      }
       has_claim_on: { Args: { _listing: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -683,6 +744,8 @@ export type Database = {
           unit: string
           updated_at: string
           user_id: string
+          visual_condition: string
+          visual_observations: string[]
         }
         SetofOptions: {
           from: "*"
