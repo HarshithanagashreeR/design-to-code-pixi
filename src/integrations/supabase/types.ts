@@ -201,6 +201,7 @@ export type Database = {
           scan_confidence: number | null
           status: string
           storage: string
+          sub_category: string
           unit: string
           updated_at: string
           user_id: string
@@ -226,6 +227,7 @@ export type Database = {
           scan_confidence?: number | null
           status?: string
           storage?: string
+          sub_category?: string
           unit?: string
           updated_at?: string
           user_id: string
@@ -251,11 +253,48 @@ export type Database = {
           scan_confidence?: number | null
           status?: string
           storage?: string
+          sub_category?: string
           unit?: string
           updated_at?: string
           user_id?: string
           visual_condition?: string
           visual_observations?: string[]
+        }
+        Relationships: []
+      }
+      meal_plan: {
+        Row: {
+          created_at: string
+          dish_name: string
+          id: string
+          items_used: Json
+          meal_slot: Database["public"]["Enums"]["meal_slot"]
+          plan_date: string
+          recipe_json: Json
+          status: Database["public"]["Enums"]["meal_status"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dish_name: string
+          id?: string
+          items_used?: Json
+          meal_slot: Database["public"]["Enums"]["meal_slot"]
+          plan_date: string
+          recipe_json?: Json
+          status?: Database["public"]["Enums"]["meal_status"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dish_name?: string
+          id?: string
+          items_used?: Json
+          meal_slot?: Database["public"]["Enums"]["meal_slot"]
+          plan_date?: string
+          recipe_json?: Json
+          status?: Database["public"]["Enums"]["meal_status"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -741,6 +780,7 @@ export type Database = {
           scan_confidence: number | null
           status: string
           storage: string
+          sub_category: string
           unit: string
           updated_at: string
           user_id: string
@@ -764,6 +804,8 @@ export type Database = {
     Enums: {
       app_role: "household" | "donor" | "recipient" | "admin"
       expiry_source: "label" | "calculated" | "estimated" | "manual"
+      meal_slot: "breakfast" | "lunch" | "dinner"
+      meal_status: "planned" | "cooked" | "skipped"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -893,6 +935,8 @@ export const Constants = {
     Enums: {
       app_role: ["household", "donor", "recipient", "admin"],
       expiry_source: ["label", "calculated", "estimated", "manual"],
+      meal_slot: ["breakfast", "lunch", "dinner"],
+      meal_status: ["planned", "cooked", "skipped"],
     },
   },
 } as const
