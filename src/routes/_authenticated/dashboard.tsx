@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Stat({ icon: Icon, label, value, hint, tone = "primary" }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; hint?: string; tone?: "primary" | "warning" | "danger" }) {
   const t = tone === "danger" ? "bg-danger-soft text-destructive" : tone === "warning" ? "bg-warning-soft text-warning-foreground" : "bg-secondary text-primary";
   return (
-    <div className="surface p-5">
+    <div className="surface card-lift p-5">
       <div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{label}</p><span className={`grid h-8 w-8 place-items-center rounded-lg ${t}`}><Icon className="h-4 w-4" /></span></div>
       <p className="mt-3 text-2xl font-extrabold tracking-tight tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -60,6 +60,13 @@ function Dashboard() {
       {DEMO_ENABLED && hasDemo && <p className="mb-5 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-foreground"><DemoBadge /> Your workspace includes demo items and history. Manage or clear them in Settings.</p>}
 
       {!loading && ranked.length === 0 && impact.total === 0 && <div className="mb-6"><EmptyState icon={ScanLine} title="Your kitchen is empty — let's start" text="Scan your first item with your camera. Risk scores, recipes and your impact will appear here as you go." action={<ScanFoodButton variant="default" onManual={() => setOpen(true)} />} /></div>}
+      {ranked.length > 0 && <section className="relative mb-6 overflow-hidden rounded-3xl bg-forest-gradient p-6 text-primary-foreground shadow-[var(--shadow-lift)] sm:p-8">
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-lime/25 blur-3xl" />
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-lime">Let's save what matters today</p>
+        <h2 className="mt-2 max-w-2xl font-display text-3xl leading-tight sm:text-4xl">{top3[0] ? <>Use your <span className="italic text-lime">{top3[0].item.name}</span> first.</> : "Everything in your kitchen looks on track."}</h2>
+        <p className="mt-2 max-w-xl text-sm text-primary-foreground/80">{top3[0] ? `${top3[0].risk.status} · based on its recorded date — not a spoilage test.` : "No items need urgent attention right now."}</p>
+        <Link to="/optimize" className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-lime px-5 text-sm font-semibold text-forest transition hover:brightness-105 active:scale-[0.98]">Optimize my inventory →</Link>
+      </section>}
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         <section className="surface p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" />Today's cooking plan</h2><Link to="/calendar" className="text-sm font-semibold text-primary">Calendar →</Link></div>
