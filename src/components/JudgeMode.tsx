@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PlayCircle, RotateCcw, X, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/api";
+import { DEMO_ENABLED } from "@/lib/flags";
 
 // UI-only demo state (step + which side the judge is viewing). It grants no permissions;
 // all access is still enforced by the database.
@@ -37,6 +38,10 @@ export const STEPS: { to: string; title: string; text: string; role?: "donor" | 
 ];
 
 export function StartGuidedDemo() {
+  if (!DEMO_ENABLED) return null;
+  return <StartGuidedDemoInner />;
+}
+function StartGuidedDemoInner() {
   const demo = useDemo(); const navigate = useNavigate();
   async function start() {
     try {
@@ -50,6 +55,10 @@ export function StartGuidedDemo() {
 }
 
 export function JudgeOverlay() {
+  if (!DEMO_ENABLED) return null;
+  return <JudgeOverlayInner />;
+}
+function JudgeOverlayInner() {
   const j = useJudge(); const demo = useDemo(); const navigate = useNavigate();
   const [min, setMin] = useState(false);
   if (!j.active) return null;

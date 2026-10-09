@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { DEMO_ENABLED } from "@/lib/flags";
 import { useProfile, usePrefs, useDemo, supabase, uid } from "@/lib/api";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -85,7 +86,7 @@ function Settings() {
           <label className="flex items-center justify-between gap-4 text-sm"><span>Share my inventory with the AI assistant<span className="block text-xs text-muted-foreground">When off, the assistant answers without seeing your items.</span></span><Switch checked={pr.share_inventory_with_ai} onCheckedChange={(v) => setPr({ ...pr, share_inventory_with_ai: v })} /></label>
           <Button variant="outline" onClick={exportData}><Download />Export my data (JSON)</Button>
         </section>
-        <section className="surface space-y-3 p-5">
+        {DEMO_ENABLED && <section className="surface space-y-3 p-5">
           <h2 className="font-semibold">Demo workspace</h2>
           <p className="text-sm text-muted-foreground">Demo items, history and your sample listing are labelled “Demo”. Your own records are never touched.</p>
           <div className="flex flex-wrap gap-2">
@@ -94,7 +95,7 @@ function Settings() {
               <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove all demo data?</AlertDialogTitle><AlertDialogDescription>This deletes demo inventory, demo history and your demo listing. You can restore it later with Reset.</AlertDialogDescription></AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => runDemo("clear")}>Remove</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );
