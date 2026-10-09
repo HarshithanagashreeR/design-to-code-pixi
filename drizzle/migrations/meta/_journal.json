@@ -78,6 +78,13 @@
       "when": 1791530909279,
       "tag": "0010_sub_category_and_meal_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791538373303,
+      "tag": "0011_ai_cooking_videos",
+      "breakpoints": true
     }
   ]
 }

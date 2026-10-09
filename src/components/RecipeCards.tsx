@@ -10,6 +10,8 @@ import { useItems, supabase } from "@/lib/api";
 import { fmtQty } from "@/lib/domain";
 import type { GeneratedRecipe } from "@/lib/ai.functions";
 import { findRecipeVideos, type RecipeVideo } from "@/lib/videos.functions";
+import { startCookingVideo, checkCookingVideo } from "@/lib/cooking-video.functions";
+import { Sparkles } from "lucide-react";
 
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
@@ -44,6 +46,33 @@ export function RecipeVideos({ dish }: { dish: string }) {
   );
 }
 
+/** Original AI-generated video (Veo). Never substitutes YouTube or images; only shows a video once the provider confirms success. */
+export function AiCookingVideo({ r }: { r: GeneratedRecipe }) {
+  const start = useServerFn(startCookingVideo); const check = useServerFn(checkCookingVideo);
+  const [st, setSt] = useState<"idle" | "pending" | "done" | "failed" | "unconfigured">("idle");
+  const [id, setId] = useState<string | null>(null); const [url, setUrl] = useState<string | null>(null); const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (st !== "pending" || !id) return;
+    const t = setInterval(async () => { try { const x = await check({ data: { id } }); if (x.status !== "pending") { setSt(x.status); setUrl(x.url); setErr(x.error); } } catch { /* retry */ } }, 10000);
+    return () => clearInterval(t);
+  }, [st, id, check]);
+  async function go(force = false) {
+    setSt("pending"); setErr(null);
+    try { const x = await start({ data: { dish: r.title, ingredients: r.ingredients.map((i) => i.name), steps: r.steps, force } }); setId(x.id); setUrl(x.url); setErr(x.error); setSt(x.status); }
+    catch (e) { setSt("failed"); setErr((e as Error).message); }
+  }
+  return (
+    <div className="mt-4 border-t pt-4">
+      <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />AI-generated cooking video</p>
+      {st === "idle" && <div className="flex flex-wrap items-center gap-3"><Button size="sm" onClick={() => go()}><Sparkles />Generate video</Button><span className="text-xs text-muted-foreground">Takes 1–3 minutes and uses your Google API credits.</span></div>}
+      {st === "pending" && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Generating your video — keep reading the recipe, it will appear here.</p>}
+      {st === "done" && url && <div><video src={url} controls playsInline className="aspect-video w-full rounded-lg bg-muted" /><p className="mt-1 text-[11px] text-muted-foreground">Original AI-generated video — illustrative, may not match every step exactly.</p></div>}
+      {st === "unconfigured" && <p className="text-sm text-muted-foreground">{err}</p>}
+      {st === "failed" && <div className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>Video couldn't be generated: {err}</span><Button size="sm" variant="outline" onClick={() => go(true)}>Try again</Button></div>}
+    </div>
+  );
+}
+
 export function RecipeCard({ r, onSave, onCook, onRemove, videos }: { r: GeneratedRecipe; onSave?: () => void; onCook: () => void; onRemove?: () => void; videos?: boolean }) {
   return (
     <article className="surface p-5">
@@ -61,7 +90,8 @@ export function RecipeCard({ r, onSave, onCook, onRemove, videos }: { r: Generat
         <div><p className="text-sm font-semibold">Ingredients</p><ul className="mt-2 space-y-1 text-sm">{r.ingredients.map((i, k) => <li key={k} className="flex justify-between gap-2"><span className={i.inventory_item_id ? "font-medium" : "text-muted-foreground"}>{i.name}{i.inventory_item_id && " •"}</span><span className="text-right text-muted-foreground">{i.quantity}{!i.inventory_item_id && <span className="block text-[10px] italic">not in your inventory</span>}</span></li>)}</ul><p className="mt-1 text-[11px] text-muted-foreground">• from your inventory</p></div>
         <div><p className="text-sm font-semibold">Steps</p><ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm">{r.steps.map((s, k) => <li key={k}>{s}</li>)}</ol></div>
       </div>
-      {videos && <RecipeVideos dish={r.title} />}
+      {videos && <AiCookingVideo r={r} />}
+      {videos && <><p className="mt-4 text-sm font-semibold">YouTube Tutorials</p><RecipeVideos dish={r.title} /></>}
       {r.safety_note && <p className="mt-4 flex gap-1.5 text-xs text-warning-foreground"><ShieldAlert className="h-3.5 w-3.5 shrink-0" />{r.safety_note}</p>}
     </article>
   );
