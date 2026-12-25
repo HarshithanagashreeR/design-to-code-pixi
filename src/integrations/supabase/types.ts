@@ -20,16 +20,17 @@ export type Database = {
           id: string
           is_demo: boolean
           message: string
-          meta: Json
+          meta: NonNullable<Json>
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           is_demo?: boolean
           message: string
-          meta?: Json
+          meta?: NonNullable<Json>
           type: string
           user_id: string
         }
@@ -38,7 +39,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           message?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           type?: string
           user_id?: string
         }
@@ -60,6 +61,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dish: string
@@ -97,19 +99,20 @@ export type Database = {
           description: string
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           description?: string
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -118,7 +121,7 @@ export type Database = {
           accepted: boolean | null
           allergens: string
           category: string
-          centre: Json
+          centre: NonNullable<Json>
           consume_by: string | null
           contacted_at: string | null
           created_at: string
@@ -135,11 +138,12 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted?: boolean | null
           allergens?: string
           category: string
-          centre?: Json
+          centre?: NonNullable<Json>
           consume_by?: string | null
           contacted_at?: string | null
           created_at?: string
@@ -160,7 +164,7 @@ export type Database = {
           accepted?: boolean | null
           allergens?: string
           category?: string
-          centre?: Json
+          centre?: NonNullable<Json>
           consume_by?: string | null
           contacted_at?: string | null
           created_at?: string
@@ -195,6 +199,7 @@ export type Database = {
           user_id: string
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           before_expiry?: boolean | null
           category: string
@@ -250,6 +255,7 @@ export type Database = {
           recipient_id: string | null
           unit: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           claim_id: string
@@ -322,6 +328,7 @@ export type Database = {
           visual_condition: string
           visual_observations: string[]
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -381,21 +388,22 @@ export type Database = {
           created_at: string
           dish_name: string
           id: string
-          items_used: Json
+          items_used: NonNullable<Json>
           meal_slot: Database["public"]["Enums"]["meal_slot"]
           plan_date: string
-          recipe_json: Json
+          recipe_json: NonNullable<Json>
           status: Database["public"]["Enums"]["meal_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dish_name: string
           id?: string
-          items_used?: Json
+          items_used?: NonNullable<Json>
           meal_slot: Database["public"]["Enums"]["meal_slot"]
           plan_date: string
-          recipe_json?: Json
+          recipe_json?: NonNullable<Json>
           status?: Database["public"]["Enums"]["meal_status"]
           user_id: string
         }
@@ -403,10 +411,10 @@ export type Database = {
           created_at?: string
           dish_name?: string
           id?: string
-          items_used?: Json
+          items_used?: NonNullable<Json>
           meal_slot?: Database["public"]["Enums"]["meal_slot"]
           plan_date?: string
-          recipe_json?: Json
+          recipe_json?: NonNullable<Json>
           status?: Database["public"]["Enums"]["meal_status"]
           user_id?: string
         }
@@ -421,6 +429,7 @@ export type Database = {
           persona: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -447,13 +456,14 @@ export type Database = {
           description: string
           diets: string[]
           id: string
-          ingredients: Json
+          ingredients: NonNullable<Json>
           key_ingredients: string[]
           minutes: number
           servings: number
-          steps: Json
+          steps: NonNullable<Json>
           title: string
         }
+        ComputedFields: never
         Insert: {
           allergens?: string[]
           created_at?: string
@@ -461,11 +471,11 @@ export type Database = {
           description: string
           diets?: string[]
           id?: string
-          ingredients: Json
+          ingredients: NonNullable<Json>
           key_ingredients: string[]
           minutes: number
           servings: number
-          steps: Json
+          steps: NonNullable<Json>
           title: string
         }
         Update: {
@@ -475,11 +485,11 @@ export type Database = {
           description?: string
           diets?: string[]
           id?: string
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           key_ingredients?: string[]
           minutes?: number
           servings?: number
-          steps?: Json
+          steps?: NonNullable<Json>
           title?: string
         }
         Relationships: []
@@ -496,6 +506,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           claimant_id?: string | null
           claimant_label?: string | null
@@ -554,6 +565,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allergens?: string
           category: string
@@ -617,15 +629,16 @@ export type Database = {
       saved_recipes: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           source: string
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
           source?: string
           title: string
@@ -633,7 +646,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           source?: string
           title?: string
@@ -650,6 +663,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           corrected_name: string
           created_at?: string
@@ -676,6 +690,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detected_name: string
@@ -699,18 +714,19 @@ export type Database = {
           emission_factor: number
           notify_expiry: boolean
           notify_rescue: boolean
-          risk_weights: Json
+          risk_weights: NonNullable<Json>
           share_inventory_with_ai: boolean
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allergies?: string[]
           dietary?: string[]
           emission_factor?: number
           notify_expiry?: boolean
           notify_rescue?: boolean
-          risk_weights?: Json
+          risk_weights?: NonNullable<Json>
           share_inventory_with_ai?: boolean
           updated_at?: string
           user_id: string
@@ -721,7 +737,7 @@ export type Database = {
           emission_factor?: number
           notify_expiry?: boolean
           notify_rescue?: boolean
-          risk_weights?: Json
+          risk_weights?: NonNullable<Json>
           share_inventory_with_ai?: boolean
           updated_at?: string
           user_id?: string
@@ -735,6 +751,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -753,17 +770,18 @@ export type Database = {
         Row: {
           dish_key: string
           fetched_at: string
-          results: Json
+          results: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           dish_key: string
           fetched_at?: string
-          results: Json
+          results: NonNullable<Json>
         }
         Update: {
           dish_key?: string
           fetched_at?: string
-          results?: Json
+          results?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -774,8 +792,14 @@ export type Database = {
     Functions: {
       can_manage_claim: {
         Args: {
-          _c: Database["public"]["Tables"]["rescue_claims"]["Row"]
-          _l: Database["public"]["Tables"]["rescue_listings"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["rescue_claims"]["Row"],
+            Database["public"]["Tables"]["rescue_claims"]["ComputedFields"]
+          >
+          _l: Omit<
+            Database["public"]["Tables"]["rescue_listings"]["Row"],
+            Database["public"]["Tables"]["rescue_listings"]["ComputedFields"]
+          >
         }
         Returns: boolean
       }
@@ -819,7 +843,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      clear_demo_workspace: { Args: never; Returns: undefined }
+      clear_demo_workspace: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       complete_claim: {
         Args: { _claim: string }
         Returns: {
@@ -908,7 +935,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      reset_demo_workspace: { Args: never; Returns: undefined }
+      reset_demo_workspace: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       seed_demo_workspace: { Args: { _uid: string }; Returns: undefined }
       to_kg: {
         Args: { _per: number; _qty: number; _unit: string }
